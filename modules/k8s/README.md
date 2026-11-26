@@ -654,7 +654,6 @@ every Crossplane provider and function, Helm test hooks left out.
 | oracle-gateway | – | ✖ | ✖ | ✖ | 🟡 |
 | platform-apis | 🟢 16/16 | 🟢 | 🔴 | 🟢 | 🟢 |
 | prometheus | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 |
-| promtail (deprecated) | 🔴 0/1 | 🔴 | 🔴 | 🔴 | 🔴 |
 | rbac-bindings | – | 🟡 | 🔴 | 🔴 | 🔴 |
 | saml-proxy | 🔴 0/1 | 🟡 | ✖ | ✖ | ✖ |
 | tempo | 🔴 0/1 | 🟢 | 🟢 | 🔴 | 🔴 |
@@ -668,8 +667,8 @@ Summary. The score is the share of green among the modules that have images
 |---|:-:|:-:|:-:|:-:|:-:|
 | 🟢 | 12 | 14 | 9 | 11 | 9 |
 | 🟡 | 3 | 22 | 15 | 13 | 14 |
-| 🔴 | 26 | 2 | 9 | 9 | 13 |
-| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **33% (11 of 33)** | **25% (9 of 36)** |
+| 🔴 | 24 | 0 | 8 | 8 | 12 |
+| **Green of applicable** | **31% (12 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
 Oracle and Azure.
