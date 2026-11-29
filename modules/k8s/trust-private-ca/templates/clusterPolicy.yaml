@@ -32,6 +32,7 @@ metadata:
   name: {{ .Release.Name }}-mount
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    pod-policies.kyverno.io/autogen-controllers: none
 spec:
   rules:
     - name: mount-certificates

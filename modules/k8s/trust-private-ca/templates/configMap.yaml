@@ -1,4 +1,4 @@
-{{- if .Values.certificates }}
+{{- if and .Values.certificates .Values.namespaces }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -22,7 +22,13 @@ sets another directory. Needs the `kyverno` module.
             - grafana
 ```
 
-- A pod gets the certificates when it is created: restart the pods that were already running.
-- Programs that read the system directory `/etc/ssl/certs` trust them (Go, curl and OpenSSL on most images). A
-  program with a certificate bundle of its own (Java, Python `certifi`, Node.js) needs its own setting.
+- A pod gets the certificates when it is created: restart the pods that were already running, also after the
+  certificates have changed.
+- Go programs trust them: Go reads every file in `/etc/ssl/certs`. Other programs don't. OpenSSL (curl, Python, Ruby)
+  reads only the image's bundle and hash named files there, and Java, Node.js and Python `certifi` have bundles of
+  their own: point them at the mounted file with their own setting (`SSL_CERT_FILE`, `curl --cacert`,
+  `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, a Java truststore).
+- Kyverno skips `kube-system`, `kube-public`, `kube-node-lease` and its own namespace: listing them does nothing.
+- Removing a namespace from the list deletes its copy of the ConfigMap. Pods already running keep the certificates,
+  new ones start without them.
 - Without `certificates` or without `namespaces` the module installs nothing.
