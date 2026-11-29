@@ -23,6 +23,7 @@ steps:
     modules:
       - source: alloy
       - source: argocd
+      - source: authz-controller-cluster
       - name: crossplane-system
         source: crossplane-core
       - name: crossplane-google
@@ -41,7 +42,6 @@ steps:
       - source: kiali
       - source: kyverno
       - source: loki
-      - source: mimir
       - source: prometheus
       - source: tempo
       - source: trivy

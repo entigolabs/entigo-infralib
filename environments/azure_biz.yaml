@@ -27,6 +27,7 @@ steps:
     modules:
       - source: alloy
       - source: argocd
+      - source: authz-controller-cluster
       - name: azure-gateway
         source: azure-gateway
       - source: cert-manager
@@ -43,9 +44,9 @@ steps:
       - name: istio-system
         source: istio-istiod
       - source: kiali
+      - source: kube-state-metrics
       - source: kyverno
       - source: loki
       - source: mimir
-      - source: prometheus
       - source: trivy
       - source: trust-private-ca

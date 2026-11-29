@@ -7,6 +7,10 @@ ARG TARGETARCH
 ENV KUBECTL_VERSION=v1.36.6 HELM_VERSION=v3.22.1 ARGOCD_CLI=v3.6.1 OPENTOFU_VERSION=1.13.9
 
 COPY --from=agent /usr/bin/ei-agent /entigo-bin/ei-agent
+# shackle (https://github.com/entigolabs/shackle): kubeconfig and cluster
+# tokens, registry credentials and bucket copy for every cloud from one static
+# binary. The step scripts use it instead of the cloud CLIs.
+COPY --from=ghcr.io/entigolabs/shackle:v0.1.10@sha256:83c51053357bf1fcd3d31489c04197292cbe27eebc2c36e0fb665addb0a7cf05 /usr/local/bin/shackle /entigo-bin/shackle
 
 RUN apk --no-cache add \
     unzip \

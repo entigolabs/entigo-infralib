@@ -12,16 +12,17 @@ import (
 	"github.com/entigolabs/entigo-infralib-test/env"
 	"github.com/entigolabs/entigo-infralib-test/google"
 	"github.com/entigolabs/entigo-infralib-test/k8s"
+	"github.com/entigolabs/entigo-infralib-test/oracle"
 )
 
 func TestLoki(t *testing.T) {
 	env.Run(t, func(t *testing.T, e *env.Environment) {
 		c := k8s.Connect(t, e)
 
-		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, c.Namespace+"-read", 20, 6*time.Second), "loki-read deployment error")
-		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, c.Namespace+"-gateway", 20, 6*time.Second), "loki-gateway deployment error")
-		require.NoError(t, k8s.WaitUntilPodAvailableE(t, c, c.Namespace+"-write-0", 20, 6*time.Second), "loki-write-0 pod error")
-		require.NoError(t, k8s.WaitUntilPodAvailableE(t, c, c.Namespace+"-backend-0", 20, 6*time.Second), "loki-backend-0 pod error")
+		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, "loki-read", 20, 6*time.Second), "loki-read deployment error")
+		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, "loki-gateway", 20, 6*time.Second), "loki-gateway deployment error")
+		require.NoError(t, k8s.WaitUntilPodAvailableE(t, c, "loki-write-0", 20, 6*time.Second), "loki-write-0 pod error")
+		require.NoError(t, k8s.WaitUntilPodAvailableE(t, c, "loki-backend-0", 20, 6*time.Second), "loki-backend-0 pod error")
 
 		// Loki writes a cluster seed file to its store on startup, which proves the
 		// pods can write to the bucket with their cloud identity.
@@ -35,6 +36,8 @@ func TestLoki(t *testing.T) {
 			account, err := k8s.RunKubectlAndGetOutputE(t, c, "get", "accounts.storage.azure.m.upbound.io", c.Namespace, "-o", `jsonpath={.metadata.annotations.crossplane\.io/external-name}`)
 			require.NoError(t, err, "storage Account error")
 			azure.WaitUntilBlobExists(t, azure.AccountNamed(account), fmt.Sprintf("%s-%s-logs", e.Prefix, c.Namespace), "loki_cluster_seed.json", 20, 6*time.Second)
+		case env.CloudOracle:
+			require.NoError(t, oracle.WaitUntilBucketFileAvailable(t, e.MustRegion(t), fmt.Sprintf("%s-%s", e.Prefix, c.Namespace), "loki_cluster_seed.json", 20, 6*time.Second), "File not found in Oracle bucket")
 		}
 
 		k8s.WaitUntilRouteReachable(t, c, "", routeRetries(e), 6*time.Second)
