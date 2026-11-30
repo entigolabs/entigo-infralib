@@ -6,7 +6,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
-  # Pods only: a mount written into a Deployment's template would stay there after the namespace is unlisted
+  failurePolicy: Fail
   autogen:
     podControllers:
       controllers: []
@@ -29,11 +29,11 @@ spec:
           Object{
             spec: Object.spec{
               volumes: [Object.spec.volumes{name: {{ .Release.Name | quote }}, configMap: Object.spec.volumes.configMap{name: {{ .Release.Name | quote }}}}],
-              containers: object.spec.containers.map(c, Object.spec.containers{
+              containers: object.spec.containers.filter(c, !has(c.volumeMounts) || !c.volumeMounts.exists(m, m.mountPath == {{ .Values.mountPath | trimSuffix "/" | quote }})).map(c, Object.spec.containers{
                 name: c.name,
                 volumeMounts: [Object.spec.containers.volumeMounts{name: {{ .Release.Name | quote }}, mountPath: {{ printf "%s/%s.crt" (.Values.mountPath | trimSuffix "/") .Release.Name | quote }}, subPath: {{ printf "%s.crt" .Release.Name | quote }}, readOnly: true}]
               }),
-              initContainers: has(object.spec.initContainers) ? object.spec.initContainers.map(c, Object.spec.initContainers{
+              initContainers: has(object.spec.initContainers) ? object.spec.initContainers.filter(c, !has(c.volumeMounts) || !c.volumeMounts.exists(m, m.mountPath == {{ .Values.mountPath | trimSuffix "/" | quote }})).map(c, Object.spec.initContainers{
                 name: c.name,
                 volumeMounts: [Object.spec.initContainers.volumeMounts{name: {{ .Release.Name | quote }}, mountPath: {{ printf "%s/%s.crt" (.Values.mountPath | trimSuffix "/") .Release.Name | quote }}, subPath: {{ printf "%s.crt" .Release.Name | quote }}, readOnly: true}]
               }) : []
