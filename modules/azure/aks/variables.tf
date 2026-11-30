@@ -142,8 +142,8 @@ variable "cluster_identity_providers" {
   type    = any
   default = {}
   validation {
-    condition     = alltrue([for k, v in var.cluster_identity_providers : can(regex("^[a-z][a-z0-9]{0,23}$", try(v.identity_provider_config_name, k)))])
-    error_message = "cluster_identity_providers names (identity_provider_config_name or the key) must be a lowercase letter followed by at most 23 lowercase letters or digits."
+    condition     = alltrue([for k, v in var.cluster_identity_providers : can(regex("^[A-Za-z0-9_]*$", try(v.groups_claim, "")))])
+    error_message = "cluster_identity_providers groups_claim must be a plain claim name (letters, digits and _): it is read with CEL field access."
   }
   validation {
     condition     = length(var.cluster_identity_providers) == 0 || !var.api_server_vnet_integration_enabled

@@ -24,5 +24,8 @@ spec:
     - role: Private DNS Zone Contributor
       scope: {{ .Values.global.azure.intZoneId }}
     {{- end }}
+    {{- with .Values.global.azure.additionalPermissions }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   {{- end }}
 {{- end }}
