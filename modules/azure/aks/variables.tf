@@ -138,6 +138,19 @@ variable "disable_local_accounts" {
   default = true
 }
 
+variable "cluster_identity_providers" {
+  type    = any
+  default = {}
+  validation {
+    condition     = alltrue([for k, v in var.cluster_identity_providers : can(regex("^[A-Za-z0-9_]*$", try(v.groups_claim, "")))])
+    error_message = "cluster_identity_providers groups_claim must be a plain claim name (letters, digits and _): it is read with CEL field access."
+  }
+  validation {
+    condition     = length(var.cluster_identity_providers) == 0 || !var.api_server_vnet_integration_enabled
+    error_message = "cluster_identity_providers needs api_server_vnet_integration_enabled = false: AKS JWT authenticators don't work with API Server VNet Integration (https://github.com/Azure/AKS/issues/6037)."
+  }
+}
+
 variable "acr_id" {
   type    = string
   default = ""

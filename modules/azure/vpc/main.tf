@@ -42,6 +42,8 @@ locals {
   vpc_id   = one(concat(azurerm_virtual_network.this[*].id, data.azurerm_virtual_network.existing[*].id))
   vpc_name = one(concat(azurerm_virtual_network.this[*].name, data.azurerm_virtual_network.existing[*].name))
 
+  public_agc_nsg = var.public_agc_allowed_source_addresses != null || length(var.public_agc_allowed_source_service_tags) > 0
+
   flow_log_storage_account_id = try(coalesce(var.flow_log_storage_account_id, one(azurerm_storage_account.flow_log[*].id)), "")
 
   # Plan time validations
@@ -145,7 +147,6 @@ resource "azurerm_subnet" "private" {
   resource_group_name  = var.resource_group_name
   virtual_network_name = local.vpc_name
   address_prefixes     = [local.private_subnets[count.index]]
-  # No implicit internet egress, private subnets use the NAT gateway
   default_outbound_access_enabled = false
 
   dynamic "service_endpoint" {
@@ -199,6 +200,65 @@ resource "azurerm_subnet" "public_agc" {
       actions = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
     }
   }
+}
+
+resource "azurerm_route_table" "public_agc" {
+  count                         = length(local.public_agc_subnets) > 0 && !var.public_agc_bgp_route_propagation_enabled ? 1 : 0
+  name                          = "${var.prefix}-public-agc"
+  location                      = var.location
+  resource_group_name           = var.resource_group_name
+  bgp_route_propagation_enabled = false
+  tags                          = local.tags
+}
+
+resource "azurerm_subnet_route_table_association" "public_agc" {
+  count          = var.public_agc_bgp_route_propagation_enabled ? 0 : length(local.public_agc_subnets)
+  subnet_id      = azurerm_subnet.public_agc[count.index].id
+  route_table_id = azurerm_route_table.public_agc[0].id
+}
+
+resource "azurerm_network_security_group" "public_agc" {
+  count               = length(local.public_agc_subnets) > 0 && local.public_agc_nsg ? 1 : 0
+  name                = "${var.prefix}-public-agc"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = local.tags
+
+  dynamic "security_rule" {
+    for_each = var.public_agc_allowed_source_addresses != null ? [1] : []
+    content {
+      name                       = "allow-https"
+      priority                   = 100
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      source_address_prefixes    = var.public_agc_allowed_source_addresses
+      destination_port_ranges    = ["80", "443"]
+      destination_address_prefix = "*"
+    }
+  }
+
+  dynamic "security_rule" {
+    for_each = var.public_agc_allowed_source_service_tags
+    content {
+      name                       = "allow-https-${security_rule.value}"
+      priority                   = 101 + security_rule.key
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      source_address_prefix      = security_rule.value
+      destination_port_ranges    = ["80", "443"]
+      destination_address_prefix = "*"
+    }
+  }
+}
+
+resource "azurerm_subnet_network_security_group_association" "public_agc" {
+  count                     = local.public_agc_nsg ? length(local.public_agc_subnets) : 0
+  subnet_id                 = azurerm_subnet.public_agc[count.index].id
+  network_security_group_id = azurerm_network_security_group.public_agc[0].id
 }
 
 resource "azurerm_subnet" "private_agc" {
