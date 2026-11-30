@@ -3,4 +3,4 @@ dependencies:
   repository: https://aws.github.io/eks-charts
   version: 3.7.0
 digest: sha256:eac61c63cc84b8516d2593a26d7815f40ef4cdf5da5e6ae4326b93e1473674cc
-generated: "2026-11-25T07:06:42.298254924Z"
+generated: "2026-11-30T07:17:26.377837448Z"
