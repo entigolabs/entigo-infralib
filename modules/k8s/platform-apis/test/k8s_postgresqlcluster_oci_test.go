@@ -1,0 +1,246 @@
+package test
+
+import (
+	"encoding/base64"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	terrak8s "github.com/gruntwork-io/terratest/modules/k8s"
+	"github.com/gruntwork-io/terratest/modules/retry"
+	"github.com/stretchr/testify/require"
+)
+
+// testPostgreSQLClusterOCI creates a standalone PostgreSQLCluster on OCI Database with PostgreSQL
+// and checks what a team relies on: the fields refused until they are implemented, the status, the
+// admin Secret, a connection from a workload, and deletion protection.
+func testPostgreSQLClusterOCI(t *testing.T, cluster *terrak8s.KubectlOptions) {
+	t.Run("packages", func(t *testing.T) {
+		checkPlatformApisHaveRequiredPackages(t, cluster, PostgreSQLClusterConfigurationName, DatabaseFunctionName)
+	})
+	if t.Failed() {
+		return
+	}
+	ns := terrak8s.NewKubectlOptions(cluster.ContextName, cluster.ConfigPath, PostgreSQLClusterNamespace)
+	t.Cleanup(func() { cleanupPostgreSQLClusterOCI(t, cluster, ns) })
+
+	applyFile(t, cluster, "./templates/postgresqlcluster_oci.yaml")
+	waitNamespacePoliciesReady(t, cluster, OCIZoneName, PostgreSQLClusterNamespace)
+
+	t.Run("refused-fields", func(t *testing.T) { testPostgreSQLClusterRefusals(t, ns) })
+	t.Run("deletion-protected", func(t *testing.T) {
+		// Unset, deletionProtection takes the implementation's default, true.
+		testDeletionRejected(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName)
+	})
+
+	t.Run("ready", func(t *testing.T) {
+		// Creating an OCI DB system takes 15 to 30 minutes.
+		waitSyncedAndReady(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, 120, 30*time.Second)
+	})
+	if t.Failed() {
+		return
+	}
+
+	t.Run("status", func(t *testing.T) {
+		require.Equal(t, "oci.database.entigo.com/v1alpha1, PostgreSQLOCIConfig",
+			getField(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.providerConfig.applied"))
+		require.Equal(t, "implementation",
+			getField(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.effective.deletionProtection.source"))
+		require.Equal(t, PostgreSQLClusterSecret,
+			getField(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.connectionSecret"))
+		waitFieldNonEmpty(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.endpoint.host", 30, 10*time.Second)
+		require.True(t, strings.HasPrefix(getField(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.version"), "17"))
+
+		db, err := getFirstByLabel(t, ns, OCIDBSystemKind, PostgreSQLClusterName)
+		require.NoError(t, err)
+		require.Equal(t, "1", getField(t, ns, OCIDBSystemKind, db, ".spec.forProvider.instanceCount"),
+			"highAvailability defaults to false: one instance")
+	})
+
+	t.Run("version-change-refused", func(t *testing.T) {
+		out, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "patch", PostgreSQLClusterKind, PostgreSQLClusterName,
+			"--dry-run=server", "--type=merge", "-p", `{"spec":{"version":"18"}}`)
+		require.Error(t, err, "a version change must be refused")
+		require.Contains(t, out, "version cannot change yet")
+	})
+
+	t.Run("db-system-deletion-refused", func(t *testing.T) {
+		db, err := getFirstByLabel(t, ns, OCIDBSystemKind, PostgreSQLClusterName)
+		require.NoError(t, err)
+		out, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "delete", OCIDBSystemKind, db, "--dry-run=server")
+		require.Error(t, err, "deleting a protected cluster's DB system must be refused")
+		require.Contains(t, out, "protected from deletion")
+	})
+
+	t.Run("admin-secret", func(t *testing.T) {
+		for _, key := range []string{"endpoint", "port", "username", "password"} {
+			v := waitFieldNonEmpty(t, ns, "secret", PostgreSQLClusterSecret, ".data."+key, 30, 10*time.Second)
+			raw, err := base64.StdEncoding.DecodeString(v)
+			require.NoError(t, err)
+			require.NotEmpty(t, raw, "key %s", key)
+		}
+	})
+	if t.Failed() {
+		return
+	}
+
+	t.Run("connect", func(t *testing.T) { testPostgreSQLClusterConnect(t, cluster, ns) })
+	if t.Failed() {
+		return
+	}
+
+	// Changes to the running cluster, each checked in OCI's own state and by connecting again.
+	db, err := getFirstByLabel(t, ns, OCIDBSystemKind, PostgreSQLClusterName)
+	require.NoError(t, err)
+	patch := func(t *testing.T, kind, name, spec string) {
+		t.Helper()
+		_, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "patch", kind, name, "--type=merge", "-p", spec)
+		require.NoError(t, err)
+	}
+	atProvider := ".status.atProvider"
+	backupPolicy := atProvider + ".managementPolicy[0].backupPolicy[0]"
+	// The provider's status can trail OCI by its poll interval, about 10 minutes, after a change.
+	const statusRetries = 90
+
+	t.Run("high-availability", func(t *testing.T) {
+		patch(t, PostgreSQLClusterKind, PostgreSQLClusterName, `{"spec":{"highAvailability":true}}`)
+		waitFieldEquals(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.highAvailability", "true", 90, 10*time.Second)
+		waitFieldEquals(t, ns, OCIDBSystemKind, db, ".spec.forProvider.patchOperations", "", 30, 10*time.Second)
+		testPostgreSQLClusterConnect(t, cluster, ns)
+
+		patch(t, PostgreSQLClusterKind, PostgreSQLClusterName, `{"spec":{"highAvailability":false}}`)
+		waitFieldEquals(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, ".status.highAvailability", "false", 90, 10*time.Second)
+		waitFieldEquals(t, ns, OCIDBSystemKind, db, ".spec.forProvider.patchOperations", "", 30, 10*time.Second)
+		testPostgreSQLClusterConnect(t, cluster, ns)
+	})
+
+	t.Run("backups", func(t *testing.T) {
+		for _, step := range []struct{ days, field, want string }{
+			{"14", ".retentionDays", "14"}, {"0", ".kind", "NONE"}, {"7", ".kind", "DAILY"},
+		} {
+			patch(t, PostgreSQLClusterKind, PostgreSQLClusterName, `{"spec":{"backup":{"retentionDays":`+step.days+`}}}`)
+			waitFieldEquals(t, ns, OCIDBSystemKind, db, backupPolicy+step.field, step.want, statusRetries, 10*time.Second)
+		}
+	})
+
+	t.Run("referenced-config", func(t *testing.T) {
+		// Only the referenced PostgreSQLOCIConfig changes; the cluster itself stays as it is.
+		patch(t, PostgreSQLOCIConfigKind, PostgreSQLClusterName, `{"spec":{"backupStartHourUTC":4}}`)
+		waitFieldEquals(t, ns, OCIDBSystemKind, db, backupPolicy+".backupStart", "04:00", statusRetries, 10*time.Second)
+	})
+
+	t.Run("password-kept", func(t *testing.T) {
+		// A deleted password Secret is restored from the admin Secret, so the password does not change.
+		before := getField(t, ns, "secret", PostgreSQLClusterSecret, ".data.password")
+		secrets, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "get", "secret", "-o", "name")
+		require.NoError(t, err)
+		var passwordSecret string
+		for _, s := range strings.Fields(secrets) {
+			if strings.HasPrefix(s, "secret/"+PostgreSQLClusterName+"-admin-password-") {
+				passwordSecret = strings.TrimPrefix(s, "secret/")
+			}
+		}
+		require.NotEmpty(t, passwordSecret, "the password Secret was not found")
+		_, err = terrak8s.RunKubectlAndGetOutputE(t, ns, "delete", "secret", passwordSecret)
+		require.NoError(t, err)
+		waitFieldEquals(t, ns, "secret", passwordSecret, ".data.password", before, 30, 10*time.Second)
+		require.Equal(t, before, getField(t, ns, "secret", PostgreSQLClusterSecret, ".data.password"))
+		testPostgreSQLClusterConnect(t, cluster, ns)
+	})
+
+	t.Run("password-edited", func(t *testing.T) {
+		// An edited password reaches the admin Secret at once and OCI within seconds, well before the
+		// provider's next poll, minutes later.
+		passwordSecret := strings.TrimPrefix(firstSecret(t, ns, PostgreSQLClusterName+"-admin-password-"), "secret/")
+		password := fmt.Sprintf("Edited-%d-x", time.Now().UnixNano())
+		_, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "patch", "secret", passwordSecret, "--type=merge",
+			"-p", fmt.Sprintf(`{"stringData":{"password":%q}}`, password))
+		require.NoError(t, err)
+		waitFieldEquals(t, ns, "secret", PostgreSQLClusterSecret, ".data.password",
+			base64.StdEncoding.EncodeToString([]byte(password)), 30, 10*time.Second)
+		_, err = retry.DoWithRetryE(t, "connect with the edited password", 6, 20*time.Second, func() (string, error) {
+			return "", postgreSQLClusterConnectE(t, cluster, ns)
+		})
+		require.NoError(t, err)
+	})
+}
+
+// firstSecret returns the first Secret whose name starts with prefix, as secret/<name>.
+func firstSecret(t *testing.T, ns *terrak8s.KubectlOptions, prefix string) string {
+	t.Helper()
+	secrets, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "get", "secret", "-o", "name")
+	require.NoError(t, err)
+	for _, s := range strings.Fields(secrets) {
+		if strings.HasPrefix(s, "secret/"+prefix) {
+			return s
+		}
+	}
+	t.Fatalf("no Secret named %s*", prefix)
+	return ""
+}
+
+// testPostgreSQLClusterConnect runs the psql client pod once and requires its query to succeed.
+func testPostgreSQLClusterConnect(t *testing.T, cluster, ns *terrak8s.KubectlOptions) {
+	t.Helper()
+	require.NoError(t, postgreSQLClusterConnectE(t, cluster, ns))
+}
+
+// postgreSQLClusterConnectE runs the psql client pod once and returns why its query failed, if it did.
+func postgreSQLClusterConnectE(t *testing.T, cluster, ns *terrak8s.KubectlOptions) error {
+	t.Helper()
+	_, _ = terrak8s.RunKubectlAndGetOutputE(t, ns, "delete", "pod", PostgreSQLClusterClient, "--ignore-not-found", "--wait=true")
+	applyFile(t, cluster, "./templates/postgresqlcluster_oci_client.yaml")
+	_, err := retry.DoWithRetryE(t, "psql client succeeds", 30, 10*time.Second, func() (string, error) {
+		phase, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "get", "pod", PostgreSQLClusterClient, "-o", "jsonpath={.status.phase}")
+		if err != nil {
+			return "", err
+		}
+		if phase == "Failed" {
+			logs, _ := terrak8s.RunKubectlAndGetOutputE(t, ns, "logs", PostgreSQLClusterClient)
+			return "", retry.FatalError{Underlying: fmt.Errorf("client failed: %s", logs)}
+		}
+		if phase != "Succeeded" {
+			return "", fmt.Errorf("phase=%q", phase)
+		}
+		return phase, nil
+	})
+	return err
+}
+
+// testPostgreSQLClusterRefusals checks that the first iteration refuses fields it does not
+// implement and requires the values a cluster without a class sets, each named in the message.
+func testPostgreSQLClusterRefusals(t *testing.T, ns *terrak8s.KubectlOptions) {
+	cases := map[string]struct{ spec, want string }{
+		"className":      {`{"className":"standard","version":"17","storage":{"sizeGB":50}}`, "className is not available yet"},
+		"parameters":     {`{"parameters":{"work_mem":"64MB"},"version":"17","storage":{"sizeGB":50}}`, "parameters is not available yet"},
+		"version":        {`{"storage":{"sizeGB":50}}`, "version is required"},
+		"storage.sizeGB": {`{"version":"17"}`, "storage.sizeGB is required"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			manifest := fmt.Sprintf(`{"apiVersion":"database.entigo.com/v1alpha2","kind":"PostgreSQLCluster",`+
+				`"metadata":{"name":"pgc-refused","namespace":"%s"},"spec":%s}`, PostgreSQLClusterNamespace, tc.spec)
+			out, err := terrak8s.RunKubectlAndGetOutputE(t, ns, "create", "--dry-run=server", "-f", writeTemp(t, manifest))
+			require.Error(t, err, "the cluster must be refused")
+			require.Contains(t, out, tc.want)
+		})
+	}
+}
+
+func writeTemp(t *testing.T, content string) string {
+	t.Helper()
+	f := t.TempDir() + "/manifest.json"
+	require.NoError(t, os.WriteFile(f, []byte(content), 0o600))
+	return f
+}
+
+func cleanupPostgreSQLClusterOCI(t *testing.T, cluster, ns *terrak8s.KubectlOptions) {
+	_, _ = terrak8s.RunKubectlAndGetOutputE(t, ns, "delete", "pod", PostgreSQLClusterClient, "--ignore-not-found")
+	// Deletion protection is the default, so it is switched off before the cluster is deleted.
+	_, _ = terrak8s.RunKubectlAndGetOutputE(t, ns, "patch", PostgreSQLClusterKind, PostgreSQLClusterName,
+		"--type=merge", "-p", `{"spec":{"deletionProtection":false}}`)
+	cleanupDeleteAndWait(t, ns, PostgreSQLClusterKind, PostgreSQLClusterName, 90)
+	_, _ = terrak8s.RunKubectlAndGetOutputE(t, cluster, "delete", "namespace", PostgreSQLClusterNamespace, "--ignore-not-found")
+}
