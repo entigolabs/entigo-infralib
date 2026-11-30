@@ -17,7 +17,8 @@ platform-apis:
   postgresql:
     install: false
   # PostgreSQLCluster on OCI Database with PostgreSQL. Off until a deployment enables it, which
-  # also needs the psql provider in crossplane-oracle's global.extraProviders.
+  # also needs the psql provider in crossplane-oracle's global.extraProviders, and the
+  # crossplane-sql module for the cluster's users and databases.
   postgresqlcluster:
     install: false
     backends:
