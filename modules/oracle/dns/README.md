@@ -23,6 +23,9 @@ Each key names a domain. Everything but `domain_name` is optional:
 | `default_public` | computed | this domain is what the `pub_*` outputs describe |
 | `default_private` | computed | this domain is what the `int_*` outputs describe |
 
+Adding `zone_id` to a domain whose zone this module created takes that zone out of the module:
+the next apply destroys it and its records.
+
 `default_public` and `default_private` are only worth setting when there is more than one
 candidate: a single domain is both, and a single domain of a kind is the default for that kind.
 More than one of either is an error, reported by a precondition on `pub_zone_id`.
