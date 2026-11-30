@@ -1,4 +1,4 @@
-# Two certificates, a namespace the test creates after the module is installed, another directory
+# default exists before the module is installed, the test creates the other namespace
 certificates:
   letsencrypt-stg-root-x1: |
     -----BEGIN CERTIFICATE-----
@@ -50,5 +50,5 @@ certificates:
     vbtH7QiVzeKCOTQPINyRql6P
     -----END CERTIFICATE-----
 namespaces:
+  - default
   - "{{ .module.name }}-test"
-mountPath: /usr/local/share/ca-certificates
