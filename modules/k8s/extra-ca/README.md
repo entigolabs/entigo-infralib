@@ -39,4 +39,4 @@ listed namespace and mount it into every pod created there, each certificate as 
 - Removing a namespace from the list deletes its copy of the ConfigMap, unless the certificates change in the same
   update: the copy then stays and is no longer updated, delete it by hand. Pods already running keep the
   certificates, new ones start without them.
-- Without `certificates` or without `namespaces` the module installs no policies, only its ConfigMap.
+- Without `certificates` or without `namespaces` the module installs nothing.
