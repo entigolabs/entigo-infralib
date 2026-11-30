@@ -32,7 +32,7 @@ listed namespace and mount it into every pod created there, each certificate as 
   use a file that has both.
 - The name of a certificate is its file name: letters, digits, `-`, `_` and `.`. A name an image uses for its own
   bundle (`ca-certificates`, `ca-bundle`) would replace that bundle.
-- A container that already has a volume mounted at the directory is left alone: the file can't be mounted into it.
+- A container that already has a volume mounted at the directory is left alone: the files can't be mounted into it.
 - While Kyverno is unavailable no pod can be created in the listed namespaces, so that none starts without the
   certificates.
 - Kyverno skips `kube-system`, `kube-public`, `kube-node-lease` and its own namespace: listing them does nothing.
