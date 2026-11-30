@@ -1,11 +1,7 @@
-metadata:
-  annotations:
-    argocd.argoproj.io/compare-options: ServerSideDiff=false
 spec:
   syncPolicy:
     syncOptions:
     - ServerSideApply=true
-    - ApplyOutOfSyncOnly=true
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: restricted

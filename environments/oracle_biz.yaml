@@ -33,6 +33,7 @@ steps:
       - name: crossplane-oracle
         source: crossplane-oracle
       - source: external-dns
+      - source: extra-ca
       - source: grafana
       - source: istio-base
       - name: istio-system
@@ -46,4 +47,3 @@ steps:
       - source: oracle-gateway
       - source: platform-apis
       - source: trivy
-      - source: trust-private-ca

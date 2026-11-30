@@ -1,4 +1,4 @@
-# trust-private-ca
+# extra-ca
 
 Lets the pods of the listed namespaces trust private CA certificates, for example the CA that signs the
 gateway certificates of a platform without public certificates.
@@ -9,8 +9,8 @@ sets another directory. Needs the `kyverno` module.
 
 ```yaml
     modules:
-      - name: trust-private-ca
-        source: trust-private-ca
+      - name: extra-ca
+        source: extra-ca
         inputs:
           certificates:
             company-root: |
@@ -28,7 +28,7 @@ sets another directory. Needs the `kyverno` module.
   reads only the image's bundle and hash named files there, and Java, Node.js and Python `certifi` have bundles of
   their own: point them at the mounted file with their own setting (`SSL_CERT_FILE`, `curl --cacert`,
   `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, a Java truststore).
-- Kyverno skips `kube-system`, `kube-public`, `kube-node-lease` and its own namespace: listing them does nothing.
+- Kyverno skips `kube-system` and its own namespace: listing them does nothing.
 - Removing a namespace from the list deletes its copy of the ConfigMap. Pods already running keep the certificates,
   new ones start without them.
 - Without `certificates` or without `namespaces` the module installs nothing.

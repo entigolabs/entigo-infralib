@@ -16,13 +16,14 @@ import (
 )
 
 var (
-	clusterPolicyGVR = schema.GroupVersionResource{Group: "kyverno.io", Version: "v1", Resource: "clusterpolicies"}
-	configMapGVR     = schema.GroupVersionResource{Version: "v1", Resource: "configmaps"}
-	namespaceGVR     = schema.GroupVersionResource{Version: "v1", Resource: "namespaces"}
-	podGVR           = schema.GroupVersionResource{Version: "v1", Resource: "pods"}
+	generatingPolicyGVR = schema.GroupVersionResource{Group: "policies.kyverno.io", Version: "v1", Resource: "generatingpolicies"}
+	mutatingPolicyGVR   = schema.GroupVersionResource{Group: "policies.kyverno.io", Version: "v1", Resource: "mutatingpolicies"}
+	configMapGVR        = schema.GroupVersionResource{Version: "v1", Resource: "configmaps"}
+	namespaceGVR        = schema.GroupVersionResource{Version: "v1", Resource: "namespaces"}
+	podGVR              = schema.GroupVersionResource{Version: "v1", Resource: "pods"}
 )
 
-func TestTrustPrivateCa(t *testing.T) {
+func TestExtraCa(t *testing.T) {
 	env.RunEach(t, map[string]env.TestFunc{
 		"aws_biz":    testExistingNamespace,
 		"aws_pri":    testNewNamespace,
@@ -54,7 +55,8 @@ func testNewNamespace(t *testing.T, e *env.Environment) {
 	_, err := c.CreateObjectE(namespaceGVR, "", &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "v1",
 		"kind":       "Namespace",
-		"metadata":   map[string]any{"name": namespace},
+		// platform-apis refuses a namespace without a zone
+		"metadata": map[string]any{"name": namespace, "labels": map[string]any{"tenancy.entigo.com/zone": "infralib"}},
 	}})
 	if !kubernetesErrors.IsAlreadyExists(err) {
 		require.NoError(t, err, "Creating namespace %s error", namespace)
@@ -91,21 +93,15 @@ func testNewNamespace(t *testing.T, e *env.Environment) {
 }
 
 func waitUntilPoliciesReady(t *testing.T, c *k8s.Client) {
-	for _, policy := range []string{"copy", "mount"} {
-		_, err := k8s.WaitUntilObjectAvailable(t, c, clusterPolicyGVR, "", fmt.Sprintf("%s-%s", c.Namespace, policy), isReady, 30, 10*time.Second)
-		require.NoError(t, err, "ClusterPolicy %s error", policy)
-	}
+	_, err := k8s.WaitUntilObjectAvailable(t, c, generatingPolicyGVR, "", fmt.Sprintf("%s-copy", c.Namespace), isReady, 30, 10*time.Second)
+	require.NoError(t, err, "GeneratingPolicy copy error")
+	_, err = k8s.WaitUntilObjectAvailable(t, c, mutatingPolicyGVR, "", fmt.Sprintf("%s-mount", c.Namespace), isReady, 30, 10*time.Second)
+	require.NoError(t, err, "MutatingPolicy mount error")
 }
 
 func isReady(object *unstructured.Unstructured) bool {
-	conditions, _, _ := unstructured.NestedSlice(object.Object, "status", "conditions")
-	for _, item := range conditions {
-		condition, ok := item.(map[string]any)
-		if ok && condition["type"] == "Ready" && condition["status"] == "True" {
-			return true
-		}
-	}
-	return false
+	ready, _, _ := unstructured.NestedBool(object.Object, "status", "conditionStatus", "ready")
+	return ready
 }
 
 func certificates(configMap *unstructured.Unstructured, module string) int {

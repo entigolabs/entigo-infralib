@@ -33,6 +33,7 @@ steps:
         source: crossplane-core
       - source: external-dns
       - source: external-secrets
+      - source: extra-ca
       - source: grafana
       - source: harbor
       - source: istio-base
@@ -44,5 +45,4 @@ steps:
       - source: loki
       - source: prometheus
       - source: trivy
-      - source: trust-private-ca
       - source: wireguard
