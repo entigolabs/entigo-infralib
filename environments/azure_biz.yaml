@@ -49,4 +49,5 @@ steps:
       - source: kyverno
       - source: loki
       - source: mimir
+      - source: rbac-bindings
       - source: trivy
