@@ -3,4 +3,4 @@ dependencies:
   repository: https://charts.crossplane.io/stable
   version: 2.5.0
 digest: sha256:e5d0d0f9db955f6e84b61db01e9576724df6c64d6669f1535ff25fe7fd4ff6b8
-generated: "2026-11-25T07:06:54.622777203Z"
+generated: "2026-11-30T07:17:37.803269293Z"
