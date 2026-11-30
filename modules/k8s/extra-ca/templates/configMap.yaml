@@ -1,11 +1,6 @@
-{{- if and .Values.certificates .Values.namespaces }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ .Release.Name }}
 data:
-  {{ .Release.Name }}.crt: |
-    {{- range $name, $certificate := .Values.certificates }}
-    {{- $certificate | trim | nindent 4 }}
-    {{- end }}
-{{- end }}
+  {{- toYaml .Values.certificates | nindent 2 }}

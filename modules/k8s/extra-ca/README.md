@@ -4,8 +4,8 @@ Lets the pods of the listed namespaces trust private CA certificates, for exampl
 gateway certificates of a platform without public certificates.
 
 The certificates are kept in a ConfigMap in the module's namespace. Two Kyverno policies copy it into every
-listed namespace and mount it into every pod created there, as `/etc/ssl/certs/<module name>.crt`. `mountPath`
-sets another directory. Needs the `kyverno` module.
+listed namespace and mount it into every pod created there, each certificate as the file `/etc/ssl/certs/<its name>`
+(`company-root.crt` below). `mountPath` sets another directory. Needs the `kyverno` module.
 
 ```yaml
     modules:
@@ -13,7 +13,7 @@ sets another directory. Needs the `kyverno` module.
         source: extra-ca
         inputs:
           certificates:
-            company-root: |
+            company-root.crt: |
               -----BEGIN CERTIFICATE-----
               ...
               -----END CERTIFICATE-----
@@ -26,10 +26,12 @@ sets another directory. Needs the `kyverno` module.
   certificates have changed.
 - Go programs trust them: Go reads every file in `/etc/ssl/certs`. Other programs don't. OpenSSL (curl, Python, Ruby)
   reads only the image's bundle and hash named files there, and Java, Node.js and Python `certifi` have bundles of
-  their own: point them at the mounted file with their own setting (`SSL_CERT_FILE`, `curl --cacert`,
+  their own: point them at a mounted file with their own setting (`SSL_CERT_FILE`, `curl --cacert`,
   `REQUESTS_CA_BUNDLE`, `NODE_EXTRA_CA_CERTS`, a Java truststore). Some of these replace the program's own list
   instead of adding to it (e.g. `curl --cacert` in the curl image): check that public certificates still work, or
   use a file that has both.
+- The name of a certificate is its file name: letters, digits, `-`, `_` and `.`. A name an image uses for its own
+  bundle (`ca-certificates`, `ca-bundle`) would replace that bundle.
 - A container that already has a volume mounted at the directory is left alone: the file can't be mounted into it.
 - While Kyverno is unavailable no pod can be created in the listed namespaces, so that none starts without the
   certificates.
@@ -37,4 +39,4 @@ sets another directory. Needs the `kyverno` module.
 - Removing a namespace from the list deletes its copy of the ConfigMap, unless the certificates change in the same
   update: the copy then stays and is no longer updated, delete it by hand. Pods already running keep the
   certificates, new ones start without them.
-- Without `certificates` or without `namespaces` the module installs nothing.
+- Without `certificates` or without `namespaces` the module installs no policies, only its ConfigMap.

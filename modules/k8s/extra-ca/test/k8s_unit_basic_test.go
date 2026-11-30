@@ -2,6 +2,7 @@ package test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func testExistingNamespace(t *testing.T, e *env.Environment) {
 
 	configMap, err := k8s.WaitUntilObjectAvailable(t, c, configMapGVR, "default", c.Namespace, nil, 30, 10*time.Second)
 	require.NoError(t, err, "ConfigMap was not copied to the default namespace")
-	require.Equal(t, 1, certificates(configMap, c.Namespace), "ConfigMap must hold the one certificate of test/<env>.yaml")
+	require.Equal(t, []string{"letsencrypt-stg-root-x2"}, certificates(configMap), "ConfigMap must hold the one certificate of test/<env>.yaml")
 }
 
 // pri lists a namespace that the test creates, and checks a pod created there.
@@ -67,7 +68,7 @@ func testNewNamespace(t *testing.T, e *env.Environment) {
 
 	configMap, err := k8s.WaitUntilObjectAvailable(t, c, configMapGVR, namespace, c.Namespace, nil, 30, 10*time.Second)
 	require.NoError(t, err, "ConfigMap was not copied to the new namespace %s", namespace)
-	require.Equal(t, 2, certificates(configMap, c.Namespace), "ConfigMap must hold both certificates of test/<env>.yaml")
+	require.Equal(t, []string{"letsencrypt-stg-root-x1", "letsencrypt-stg-root-x2"}, certificates(configMap), "ConfigMap must hold both certificates of test/<env>.yaml")
 
 	// The policy changes the pod when it is created; the pod does not have to start
 	pod, err := c.CreateObjectE(podGVR, namespace, &unstructured.Unstructured{Object: map[string]any{
@@ -82,14 +83,13 @@ func testNewNamespace(t *testing.T, e *env.Environment) {
 	containers, _, _ := unstructured.NestedSlice(pod.Object, "spec", "containers")
 	require.Len(t, containers, 1)
 	mounts, _, _ := unstructured.NestedSlice(containers[0].(map[string]any), "volumeMounts")
-	mountPath := fmt.Sprintf("/usr/local/share/ca-certificates/%s.crt", c.Namespace)
-	mounted := false
+	var mountPaths []string
 	for _, mount := range mounts {
-		if mount.(map[string]any)["mountPath"] == mountPath {
-			mounted = true
-		}
+		mountPaths = append(mountPaths, mount.(map[string]any)["mountPath"].(string))
 	}
-	require.True(t, mounted, "pod created in %s has no mount %s", namespace, mountPath)
+	// One file per certificate, named after it
+	require.Contains(t, mountPaths, "/usr/local/share/ca-certificates/letsencrypt-stg-root-x1", "pod created in %s", namespace)
+	require.Contains(t, mountPaths, "/usr/local/share/ca-certificates/letsencrypt-stg-root-x2", "pod created in %s", namespace)
 }
 
 func waitUntilPoliciesReady(t *testing.T, c *k8s.Client) {
@@ -104,7 +104,15 @@ func isReady(object *unstructured.Unstructured) bool {
 	return ready
 }
 
-func certificates(configMap *unstructured.Unstructured, module string) int {
-	data, _, _ := unstructured.NestedString(configMap.Object, "data", fmt.Sprintf("%s.crt", module))
-	return strings.Count(data, "-----BEGIN CERTIFICATE-----")
+// certificates returns the sorted file names of the ConfigMap that hold a certificate.
+func certificates(configMap *unstructured.Unstructured) []string {
+	data, _, _ := unstructured.NestedStringMap(configMap.Object, "data")
+	var names []string
+	for name, value := range data {
+		if strings.Contains(value, "-----BEGIN CERTIFICATE-----") {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
