@@ -232,11 +232,17 @@ variable "public_agc_bgp_route_propagation_enabled" {
 variable "public_agc_allowed_source_addresses" {
   type        = list(string)
   default     = null
-  description = "Source addresses (CIDRs) allowed to the public AGC frontends on 80/443 through an NSG on the public-agc subnets; null = no NSG, open to the internet"
+  description = "Source addresses (CIDRs) allowed to the public AGC frontends on 80/443 through an NSG on the public-agc subnets; null and no service tags = no NSG, open to the internet"
   validation {
     condition     = var.public_agc_allowed_source_addresses == null || length(coalesce(var.public_agc_allowed_source_addresses, [])) > 0
     error_message = "public_agc_allowed_source_addresses: at least one address, or null for no restriction."
   }
+}
+
+variable "public_agc_allowed_source_service_tags" {
+  type        = list(string)
+  default     = []
+  description = "Azure service tags (e.g. AzureFrontDoor.Backend) allowed to the public AGC frontends on 80/443, next to public_agc_allowed_source_addresses"
 }
 
 # https://learn.microsoft.com/azure/aks/egress-outboundtype#outbound-type-of-userdefinedrouting
