@@ -21,6 +21,16 @@ DNS Zone Contributor on `pub_zone_id`, Private DNS Zone Contributor on `int_zone
 `external-dns-private.enabled: false` when the int zone is not private (e.g. a single public domain): dns
 `int_private_domain` is then empty, so the public instance excludes nothing.
 
+Each instance takes the subscription and resource group of its zone from the zone id, so the private zone can be an
+existing one in another resource group or subscription (dns `zone_id`). crossplane-azure grants roles only on the
+scopes of its allowlist, by default in the agent resource group: for a zone elsewhere set `existingIdentityId` or allow
+the scope (`entigo-infralib-apis.iam.environmentConfig.azure.roles`), otherwise the WorkloadIdentity is refused as a
+whole and neither instance gets its service account.
+
+* `global.azure.additionalPermissions`: more role assignments of the identity (`role`, `scope`), next to the DNS roles.
+* `global.azure.existingIdentityId`: resource id of an existing identity that has its DNS roles already (e.g. a
+  customer's, for a central zone), used instead of a new one. The module then assigns only `additionalPermissions`.
+
 Both instances render the upstream chart's `crds/` (`dnsendpoints`, `dnsrecords`), so ArgoCD shows a harmless
 `RepeatedResourceWarning`: the copies are identical (same pinned chart version) and applied as one resource.
 

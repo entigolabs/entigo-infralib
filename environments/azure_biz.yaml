@@ -27,6 +27,7 @@ steps:
     modules:
       - source: alloy
       - source: argocd
+      - source: authz-controller-cluster
       - name: azure-gateway
         source: azure-gateway
       - source: cert-manager
@@ -47,4 +48,5 @@ steps:
       - source: kyverno
       - source: loki
       - source: mimir
+      - source: rbac-bindings
       - source: trivy
