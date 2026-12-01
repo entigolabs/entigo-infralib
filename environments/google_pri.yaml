@@ -32,6 +32,7 @@ steps:
       - source: external-secrets
       - name: google-gateway
         source: google-gateway
+      - source: extra-ca
       - source: grafana
       - source: harbor
       - source: hello-world

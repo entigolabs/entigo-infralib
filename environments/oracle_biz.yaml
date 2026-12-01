@@ -33,6 +33,8 @@ steps:
       - name: crossplane-oracle
         source: crossplane-oracle
       - source: external-dns
+      - source: external-secrets
+      - source: extra-ca
       - source: grafana
       - source: istio-base
       - name: istio-system

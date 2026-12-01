@@ -1,0 +1,7 @@
+certificates:
+  test: |
+    -----BEGIN CERTIFICATE-----
+    test
+    -----END CERTIFICATE-----
+namespaces:
+  - default

@@ -50,6 +50,7 @@ steps:
       - source: entigo-vulnerability-agent
       - source: external-dns
       - source: external-secrets
+      - source: extra-ca
       - source: grafana
       - source: harbor
       - source: hello-world

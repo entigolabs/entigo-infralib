@@ -617,7 +617,6 @@ every Crossplane provider and function, Helm test hooks left out.
 |---|---|:-:|:-:|:-:|:-:|
 | alloy | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟢 |
 | argocd | 🟡 1/3 | 🟡 | 🟡 | 🟡 | 🟡 |
-| argocd-ecr-updater (deprecated) | 🔴 0/1 | 🔴 | ✖ | ✖ | ✖ |
 | authz-controller-cluster | 🟢 1/1 | 🟢 | 🟡 | 🟡 | 🟢 |
 | aws-alb | 🟡 1/2 | 🟢 | ✖ | ✖ | ✖ |
 | aws-storageclass | 🟢 1/1 | 🟢 | ✖ | ✖ | ✖ |
@@ -635,7 +634,8 @@ every Crossplane provider and function, Helm test hooks left out.
 | entigo-portal-agent | 🟢 1/1 | 🟡 | 🔴 | 🔴 | 🔴 |
 | entigo-vulnerability-agent | 🔴 0/1 | 🟡 | 🔴 | 🔴 | 🔴 |
 | external-dns | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟡 |
-| external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🔴 |
+| external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 |
+| extra-ca | – | 🟢 | 🟢 | 🟢 | 🟢 |
 | google-gateway | – | ✖ | 🟡 | ✖ | ✖ |
 | grafana | 🔴 0/3 | 🟡 | 🟡 | 🟡 | 🟡 |
 | harbor | 🟢 9/9 | 🟢 | 🟢 | 🟢 | 🔴 |
@@ -666,10 +666,10 @@ Summary. The score is the share of green among the modules that have images
 
 | | Digests | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|
-| 🟢 | 12 | 13 | 8 | 9 | 8 |
-| 🟡 | 3 | 22 | 15 | 13 | 13 |
-| 🔴 | 26 | 2 | 9 | 10 | 14 |
-| **Green of applicable** | **29% (12 of 41)** | **35% (13 of 37)** | **25% (8 of 32)** | **28% (9 of 32)** | **23% (8 of 35)** |
+| 🟢 | 12 | 14 | 9 | 10 | 9 |
+| 🟡 | 3 | 22 | 15 | 13 | 14 |
+| 🔴 | 26 | 2 | 9 | 10 | 13 |
+| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **30% (10 of 33)** | **25% (9 of 36)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS
 and Oracle.
@@ -719,8 +719,7 @@ unchanged, until everyone has moved off it.
 2. Write the module's `README.md`, starting with a `## Deprecated` section that
    names the replacement, followed by numbered migration steps: the agent
    configuration before and after, how to verify the replacement is working,
-   and how to remove the old app and namespace. `promtail` and
-   `argocd-ecr-updater` are the examples to copy.
+   and how to remove the old app and namespace.
 3. Remove the module from every `environments/<cloud>_<env>.yaml` and delete
    its `test/<cloud>_<env>.yaml` files. A module no step lists is in no test
    platform, and its test skips itself: keep `test/k8s_unit_basic_test.go` and
