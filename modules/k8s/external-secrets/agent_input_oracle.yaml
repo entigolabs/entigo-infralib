@@ -1,0 +1,6 @@
+global:
+  oracle:
+    compartmentId: "{{ .agent.accountId }}"
+    clusterId: "{{ .toutput.oke.cluster_id }}"
+    region: "{{ .toutput.oke.region }}"
+    vaultId: "{{ .agent.vaultId }}"
