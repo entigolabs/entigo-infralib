@@ -1,0 +1,20 @@
+{{- if and (eq .Values.global.cloudProvider "oracle") .Values.global.createClusterSecretStore }}
+apiVersion: identity.oci.upbound.io/v1alpha1
+kind: Policy
+metadata:
+  name: {{ .Release.Name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: '-2'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  forProvider:
+    compartmentId: {{ .Values.global.oracle.compartmentId }}
+    name: {{ .Release.Name }}
+    description: Grants external-secrets permission to read the secrets of the compartment, via OKE Workload Identity
+    freeformTags:
+      created-by: "entigo-infralib"
+    statements:
+      - "Allow any-user to read secret-bundles in compartment id {{ .Values.global.oracle.compartmentId }} where all { request.principal.type = 'workload', request.principal.cluster_id = '{{ .Values.global.oracle.clusterId }}', request.principal.namespace = '{{ .Release.Namespace }}', request.principal.service_account = 'secret-manager-operator' }"
+  providerConfigRef:
+    name: {{ .Values.global.providerConfigRefName }}
+{{- end }}
