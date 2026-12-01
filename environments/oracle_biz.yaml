@@ -32,7 +32,6 @@ steps:
         source: crossplane-core
       - name: crossplane-oracle
         source: crossplane-oracle
-      # provider-sql, for the users and databases of the platform-apis PostgreSQLCluster suite
       - name: crossplane-sql
         source: crossplane-sql
       - source: external-dns
