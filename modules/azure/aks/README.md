@@ -62,7 +62,9 @@ Azure CNI Overlay + Cilium, NAT gateway egress (vpc), Workload Identity + OIDC i
   next to Entra ID. Each entry becomes a JWT authenticator named by `identity_provider_config_name` or its key
   (lowercase letters and digits, at most 24): the token audience is `client_id`, the username is `username_claim`
   (default `sub`) and the groups the list in `groups_claim` (a plain claim name: the API server's CEL claims only
-  allow field access), with `required_claims` checked. AKS requires every
+  allow field access), with `required_claims` checked. In practice only `groups` works: AKS refuses the expression
+  for any other list claim (`InvalidJWTAuthenticator`, "allowed complexity limit"; API version
+  `2026-09-02-preview`, with `role_grants`), so the issuer has to put the groups into `groups`. AKS requires every
   username and group to start with `aks:jwt:`, which the module puts before `username_prefix`/`groups_prefix`, so
   RBAC subjects are e.g. `aks:jwt:oidc:<group>`. `ca_certificate` (base64 PEM, like oracle/oke) is the CA bundle
   for an issuer with a private certificate. Only without API Server VNet Integration (`api_server_vnet_integration_enabled:

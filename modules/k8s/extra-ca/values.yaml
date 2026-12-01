@@ -1,0 +1,3 @@
+certificates: {}
+namespaces: []
+mountPath: /etc/ssl/certs

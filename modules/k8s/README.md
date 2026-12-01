@@ -635,6 +635,7 @@ every Crossplane provider and function, Helm test hooks left out.
 | entigo-vulnerability-agent | 🔴 0/1 | 🟡 | 🔴 | 🔴 | 🔴 |
 | external-dns | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟡 |
 | external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🔴 |
+| extra-ca | – | 🟢 | 🟢 | 🟢 | 🟢 |
 | google-gateway | – | ✖ | 🟡 | ✖ | ✖ |
 | grafana | 🔴 0/3 | 🟡 | 🟡 | 🟡 | 🟡 |
 | harbor | 🟢 9/9 | 🟢 | 🟢 | 🟢 | 🔴 |
@@ -665,10 +666,10 @@ Summary. The score is the share of green among the modules that have images
 
 | | Digests | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|
-| 🟢 | 12 | 13 | 8 | 9 | 8 |
+| 🟢 | 12 | 14 | 9 | 10 | 9 |
 | 🟡 | 3 | 22 | 15 | 13 | 13 |
 | 🔴 | 26 | 2 | 9 | 10 | 14 |
-| **Green of applicable** | **29% (12 of 41)** | **35% (13 of 37)** | **25% (8 of 32)** | **28% (9 of 32)** | **23% (8 of 35)** |
+| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **30% (10 of 33)** | **25% (9 of 36)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS
 and Oracle.

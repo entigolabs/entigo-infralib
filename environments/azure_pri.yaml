@@ -33,6 +33,7 @@ steps:
         source: crossplane-core
       - source: external-dns
       - source: external-secrets
+      - source: extra-ca
       - source: grafana
       - source: harbor
       - source: istio-base
