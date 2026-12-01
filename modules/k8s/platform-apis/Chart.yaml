@@ -1,9 +1,9 @@
 apiVersion: v2
 name: platform-apis
 description: Platform APIs
-version: v0.2.121
-appVersion: "v0.2.121"
+version: v0.2.122-rc.272.530.1
+appVersion: "v0.2.122-rc.272.530.1"
 dependencies:
   - name: platform-apis
-    version: v0.2.121
+    version: v0.2.122-rc.272.530.1
     repository: oci://ghcr.io/entigolabs
