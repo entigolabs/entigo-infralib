@@ -10,6 +10,7 @@ accounts:
         values:
         - entigo-infralib-biz-state
         - entigo-infralib-pri-state
+        - entigo-infralib-spoke-state
         # The exbiz environment of entigo-infralib-example-source shares this
         # compartment; its agent's state key, bootstrap policy, vault and key
         # survive like those of biz and pri.
@@ -50,6 +51,7 @@ accounts:
         - biz-eu-frankfurt-2
         - at-eu-frankfurt-2
         - pri-eu-frankfurt-2
+        - spoke-eu-frankfurt-2
         - exbiz-eu-frankfurt-2
       OCIKey:
       - property: Name
@@ -61,6 +63,7 @@ accounts:
         - biz-eu-frankfurt-2-agent
         - at-eu-frankfurt-2-agent
         - pri-eu-frankfurt-2-agent
+        - spoke-eu-frankfurt-2-agent
         - exbiz-eu-frankfurt-2-agent
         - at-net-pca-ca
       OCICertificateAuthority:

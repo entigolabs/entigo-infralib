@@ -25,6 +25,17 @@ variable "vpc_cidr" {
   default  = "10.156.0.0/16"
 }
 
+variable "subnet_split_mode" {
+  description = "default: the internal load balancer shares the private subnet with the nodes. spoke: control and service subnets hold the load balancers and the node subnet is named compute, for a VCN behind a hub that writes its rules per role range. Needs a /21 or larger."
+  type        = string
+  nullable    = false
+  default     = "default"
+  validation {
+    condition     = contains(["default", "spoke"], var.subnet_split_mode)
+    error_message = "subnet_split_mode must be default or spoke."
+  }
+}
+
 # Optional VCN/subnet DNS label. Must be alphanumeric and start with a letter;
 # left unset by default because hyphenated prefixes are not valid labels.
 variable "dns_label" {
@@ -65,6 +76,20 @@ variable "pod_subnets" {
   default  = null
 }
 
+# Load balancer subnets: control for the internal gateway, service for workloads. Calculated in
+# spoke mode, empty in default mode unless listed.
+variable "control_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
+variable "service_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
 variable "private_subnet_names" {
   type    = list(string)
   default = []
@@ -88,6 +113,18 @@ variable "intra_subnet_names" {
 }
 
 variable "pod_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "control_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "service_subnet_names" {
   type     = list(string)
   nullable = true
   default  = []

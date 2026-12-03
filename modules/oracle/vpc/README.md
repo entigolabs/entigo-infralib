@@ -6,6 +6,36 @@ internet, NAT and service gateway, and one route table per tier: `public` to the
 gateway, `private` and `pod` to the NAT and service gateways, `intra` and `database` to the
 service gateway only.
 
+### subnet_split_mode ###
+
+`default` puts the internal gateway's load balancer into the `private` subnet, next to the nodes.
+
+`spoke` is for a VCN behind a hub that owns the firewall and writes its rules per role range. It
+moves the load balancers into subnets of their own and changes nothing else in the split:
+
+| Subnet | Use | Share of the VCN | In a /21 | Outputs |
+|---|---|---|---|---|
+| compute-0 | nodes and the Kubernetes API endpoint (the private subnet renamed) | 1/8 | `x.x.0.0/24` | `private_subnets` |
+| control-0 | load balancer of the internal gateway | a /28, a /27 for /19 and larger | `x.x.1.0/28` | `control_subnets`, `control_subnet_id` |
+| service-0 | load balancers of workloads: a further ingress class, or a `LoadBalancer` Service that names the subnet | 1/16 | `x.x.1.128/25` | `service_subnets`, `service_subnet_id` |
+| pod-0 | pods | 1/4 | `x.x.2.0/23` | `pod_subnets` |
+| public-0 | load balancer of the external gateway | 1/8 | `x.x.4.0/24` | `public_subnets` |
+| intra-0 | no internet access | 1/8 | `x.x.5.0/24` | `intra_subnets` |
+| database-0 | databases | 1/8 | `x.x.6.0/24` | `database_subnets` |
+
+A private load balancer takes three addresses, so `control` fits 4 (9 as a /27) and `service` in
+a /21 fits 41. The last eighth stays unallocated. `control` and `service` take the start and the
+second half of the eighth that default mode leaves free between `private` and `pod`, so switching a VCN to spoke moves no subnet: it adds the
+two and renames the node subnet in place. An internal load balancer that already exists stays in
+the `private` subnet until it is recreated, since OCI cannot move a load balancer.
+
+Spoke mode needs a VCN of /21 or larger, which the plan enforces: in a /21 the pod subnet holds
+16 nodes at 31 pod IPs each, in a /22 only 8. Both subnets use the `internal` route table and
+prohibit public IPs. `control_subnets` and `service_subnets` can also be listed explicitly in
+either mode. `control_subnet_id` and `service_subnet_id` name the first `private` subnet when
+their tier is empty, so `modules/k8s/oci-native-ingress-controller` is wired the same in both
+modes.
+
 ### With `vcn_id`, the module creates only subnets ###
 
 Setting `vcn_id` puts the subnets into a VCN that already exists, typically one a central network
@@ -69,7 +99,7 @@ Allow any-user to use    private-ips            in compartment id <network-compa
 **The cluster**, the tenth, allocates pod IPs in the `pod` subnet.
 
 **The ingress controller**, the last three, places the internal load balancer in the `private`
-subnet. The statements name the namespace and service account of
+subnet, or in the `control` subnet in spoke mode. The statements name the namespace and service account of
 `modules/k8s/oci-native-ingress-controller`: they follow its `deploymentNamespace` value and the
 `oci-native-ingress-controller` service account in `templates/policy.yaml`.
 

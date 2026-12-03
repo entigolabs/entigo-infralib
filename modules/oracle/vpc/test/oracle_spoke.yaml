@@ -1,0 +1,3 @@
+# The smallest VCN spoke mode takes, every subnet from the module's own sizing.
+vpc_cidr: "10.203.0.0/21"
+subnet_split_mode: "spoke"

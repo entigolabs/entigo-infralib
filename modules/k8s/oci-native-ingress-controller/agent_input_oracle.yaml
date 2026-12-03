@@ -24,6 +24,6 @@ ingressClasses:
     nsgIds: "{{ .toutput.oke.lb_nsg_id }}"
     domain: "{{ .toutput.dns.public_domain }}"
   internal:
-    subnetId: "{{ .toutput.vpc.private_subnet_id }}"
+    subnetId: "{{ .toutput.vpc.control_subnet_id }}"
     nsgIds: "{{ .toutput.oke.lb_int_nsg_id }}"
     domain: "{{ .toutput.dns.private_domain }}"
