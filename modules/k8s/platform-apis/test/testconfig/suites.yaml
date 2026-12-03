@@ -1,0 +1,13 @@
+suites:
+  - cronjob
+  - kafka
+  - postgresql
+  - postgresqlcluster
+  - repository
+  - rabbitmq
+  - s3bucket
+  - valkey
+  - mariadb
+  - webaccess
+  - webapp
+  - zone
