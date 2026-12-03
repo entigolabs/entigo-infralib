@@ -1,6 +1,7 @@
 package test
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"testing"
@@ -22,7 +23,9 @@ const (
 )
 
 type tier struct {
-	name   string
+	name string
+	// The tier's name in the subnets' display names, when it is not the output's.
+	label  string
 	cidrs  []string
 	public bool
 	routes []string
@@ -30,14 +33,15 @@ type tier struct {
 
 func TestVpc(t *testing.T) {
 	env.RunEach(t, map[string]env.TestFunc{
-		"oracle_biz": testVpcBiz,
-		"oracle_pri": testVpcPri,
+		"oracle_biz":   testVpcBiz,
+		"oracle_pri":   testVpcPri,
+		"oracle_spoke": testVpcSpoke,
 	})
 }
 
 // oracle_biz.yaml lists every tier but intra and pod, which take the module's defaults.
 func testVpcBiz(t *testing.T, e *env.Environment) {
-	testVpc(t, e, "10.201.0.0/16", []tier{
+	testVpcDefault(t, e, "10.201.0.0/16", []tier{
 		{name: "public", cidrs: []string{"10.201.0.0/20"}, public: true, routes: []string{internet}},
 		{name: "private", cidrs: []string{"10.201.16.0/20", "10.201.32.0/20"}, routes: []string{nat, services}},
 		{name: "pod", cidrs: []string{"10.201.64.0/18"}, routes: []string{nat, services}},
@@ -48,13 +52,40 @@ func testVpcBiz(t *testing.T, e *env.Environment) {
 
 // oracle_pri.yaml gives only the CIDR, so every tier is the module's default sizing of a /18.
 func testVpcPri(t *testing.T, e *env.Environment) {
-	testVpc(t, e, "10.202.0.0/18", []tier{
+	testVpcDefault(t, e, "10.202.0.0/18", []tier{
 		{name: "public", cidrs: []string{"10.202.32.0/21"}, public: true, routes: []string{internet}},
 		{name: "private", cidrs: []string{"10.202.0.0/21"}, routes: []string{nat, services}},
 		{name: "pod", cidrs: []string{"10.202.16.0/20"}, routes: []string{nat, services}},
 		{name: "intra", cidrs: []string{"10.202.40.0/21"}, routes: []string{services}},
 		{name: "database", cidrs: []string{"10.202.48.0/21"}, routes: []string{services}},
 	})
+}
+
+// oracle_spoke.yaml is a /21 in spoke mode: the load balancer tiers sit between the node and the
+// pod subnet, and the rest is where default mode puts it.
+func testVpcSpoke(t *testing.T, e *env.Environment) {
+	testVpc(t, e, "10.203.0.0/21", []tier{
+		{name: "public", cidrs: []string{"10.203.4.0/24"}, public: true, routes: []string{internet}},
+		{name: "private", label: "compute", cidrs: []string{"10.203.0.0/24"}, routes: []string{nat, services}},
+		{name: "control", cidrs: []string{"10.203.1.0/28"}, routes: []string{services}},
+		{name: "service", cidrs: []string{"10.203.1.128/25"}, routes: []string{services}},
+		{name: "pod", cidrs: []string{"10.203.2.0/23"}, routes: []string{nat, services}},
+		{name: "intra", cidrs: []string{"10.203.5.0/24"}, routes: []string{services}},
+		{name: "database", cidrs: []string{"10.203.6.0/24"}, routes: []string{services}},
+	})
+	outputs := tf.Get(t, e)
+	assert.Equal(t, outputs.StringList(t, "vpc__control_subnets")[0], outputs.String(t, "vpc__control_subnet_id"), "control_subnet_id is not the first control subnet")
+	assert.Equal(t, outputs.StringList(t, "vpc__service_subnets")[0], outputs.String(t, "vpc__service_subnet_id"), "service_subnet_id is not the first service subnet")
+}
+
+// Default mode has no load balancer tiers, so their singular aliases name the first private subnet.
+func testVpcDefault(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
+	testVpc(t, e, vpcCidr, tiers)
+	outputs := tf.Get(t, e)
+	assert.Empty(t, outputs.StringList(t, "vpc__control_subnets"), "control subnets in default mode")
+	assert.Empty(t, outputs.StringList(t, "vpc__service_subnets"), "service subnets in default mode")
+	assert.Equal(t, outputs.String(t, "vpc__private_subnet_id"), outputs.String(t, "vpc__control_subnet_id"), "control_subnet_id is not the first private subnet")
+	assert.Equal(t, outputs.String(t, "vpc__private_subnet_id"), outputs.String(t, "vpc__service_subnet_id"), "service_subnet_id is not the first private subnet")
 }
 
 func testVpc(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
@@ -93,7 +124,7 @@ func testVpc(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
 			response, err := client.GetSubnet(context.Background(), core.GetSubnetRequest{SubnetId: &subnetId})
 			require.NoError(t, err, "Failed to get %s subnet %d", tier.name, i)
 			subnet := response.Subnet
-			assert.Equal(t, fmt.Sprintf("%s-%s-%d", modulePrefix, tier.name, i), *subnet.DisplayName, "Wrong name for %s subnet %d", tier.name, i)
+			assert.Equal(t, fmt.Sprintf("%s-%s-%d", modulePrefix, cmp.Or(tier.label, tier.name), i), *subnet.DisplayName, "Wrong name for %s subnet %d", tier.name, i)
 			assert.Equal(t, vpcId, *subnet.VcnId, "%s subnet %d is not in the VCN", tier.name, i)
 			assert.Equal(t, tier.cidrs[i], *subnet.CidrBlock, "Wrong CIDR for %s subnet %d", tier.name, i)
 			assert.Equal(t, !tier.public, *subnet.ProhibitPublicIpOnVnic, "Wrong public IP setting for %s subnet %d", tier.name, i)

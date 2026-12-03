@@ -10,6 +10,9 @@ locals {
   create_route_tables            = coalesce(var.create_route_tables, local.create_vcn)
   public_subnets_allow_public_ip = coalesce(var.public_subnets_allow_public_ip, local.create_vcn)
 
+  spoke    = var.subnet_split_mode == "spoke"
+  vpc_bits = tonumber(split("/", local.vpc_cidr)[1])
+
   first_half  = cidrsubnet(local.vpc_cidr, 1, 0)
   second_half = cidrsubnet(local.vpc_cidr, 1, 1)
 
@@ -18,6 +21,12 @@ locals {
   # The eighth between them is unallocated - OKE's services_cidr is virtual, outside the VCN.
   private_subnets = var.private_subnets == null ? [cidrsubnet(local.first_half, 2, 0)] : var.private_subnets
   pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.first_half, 1, 1)] : var.pod_subnets
+
+  # Spoke mode takes the load balancers out of the node subnet and into the unallocated eighth,
+  # so a hub can write its rules per role. control holds one load balancer (3 addresses), so it
+  # is a /28 at the start, a /27 for /19 and larger like aws; service is the second half.
+  control_subnets = var.control_subnets == null ? (local.spoke ? try([cidrsubnet(cidrsubnet(local.first_half, 2, 1), (local.vpc_bits > 19 ? 28 : 27) - (local.vpc_bits + 3), 0)], []) : []) : var.control_subnets
+  service_subnets = var.service_subnets == null ? (local.spoke ? [cidrsubnet(local.first_half, 3, 3)] : []) : var.service_subnets
 
   public_subnets   = var.public_subnets == null ? [cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
   intra_subnets    = var.intra_subnets == null ? [cidrsubnet(local.second_half, 2, 1)] : var.intra_subnets
@@ -150,7 +159,7 @@ resource "oci_core_route_table" "private" {
 }
 
 resource "oci_core_route_table" "internal" {
-  count          = local.create_route_tables && length(local.intra_subnets) + length(local.database_subnets) > 0 ? 1 : 0
+  count          = local.create_route_tables && length(local.intra_subnets) + length(local.database_subnets) + length(local.control_subnets) + length(local.service_subnets) > 0 ? 1 : 0
   compartment_id = local.network_compartment_id
   vcn_id         = local.vcn_id
   display_name   = "${var.prefix}-internal"
@@ -180,7 +189,7 @@ resource "oci_core_subnet" "private" {
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.private_subnets[count.index]
-  display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-private-${count.index}")
+  display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-${local.spoke ? "compute" : "private"}-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 }
@@ -216,4 +225,34 @@ resource "oci_core_subnet" "database" {
   display_name               = try(var.database_subnet_names[count.index], "${var.prefix}-database-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
   prohibit_public_ip_on_vnic = true
+}
+
+# Load balancer tiers, created in spoke mode: control holds the internal gateway's load
+# balancer, service those of the workloads. A load balancer opens no connections outside the
+# VCN, so both share the internal route table.
+resource "oci_core_subnet" "control" {
+  count                      = length(local.control_subnets)
+  compartment_id             = local.network_compartment_id
+  vcn_id                     = local.vcn_id
+  cidr_block                 = local.control_subnets[count.index]
+  display_name               = try(var.control_subnet_names[count.index], "${var.prefix}-control-${count.index}")
+  route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
+  prohibit_public_ip_on_vnic = true
+}
+
+resource "oci_core_subnet" "service" {
+  count                      = length(local.service_subnets)
+  compartment_id             = local.network_compartment_id
+  vcn_id                     = local.vcn_id
+  cidr_block                 = local.service_subnets[count.index]
+  display_name               = try(var.service_subnet_names[count.index], "${var.prefix}-service-${count.index}")
+  route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
+  prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = !local.spoke || local.vpc_bits <= 21
+      error_message = "subnet_split_mode spoke needs a VCN of /21 or larger."
+    }
+  }
 }

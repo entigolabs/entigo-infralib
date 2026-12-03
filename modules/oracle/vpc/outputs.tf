@@ -34,6 +34,25 @@ output "private_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
+# Spoke mode (or explicit lists): the load balancer subnets, empty otherwise.
+output "control_subnets" {
+  value = oci_core_subnet.control[*].id
+}
+
+output "service_subnets" {
+  value = oci_core_subnet.service[*].id
+}
+
+# Singular aliases like private_subnet_id, falling back to the first private subnet so the same
+# Helm wiring places a load balancer in both modes.
+output "control_subnet_id" {
+  value = element(concat(oci_core_subnet.control[*].id, oci_core_subnet.private[*].id), 0)
+}
+
+output "service_subnet_id" {
+  value = element(concat(oci_core_subnet.service[*].id, oci_core_subnet.private[*].id), 0)
+}
+
 output "pod_subnets" {
   value = oci_core_subnet.pod[*].id
 }
@@ -56,6 +75,14 @@ output "public_subnet_cidrs" {
 
 output "private_subnet_cidrs" {
   value = oci_core_subnet.private[*].cidr_block
+}
+
+output "control_subnet_cidrs" {
+  value = oci_core_subnet.control[*].cidr_block
+}
+
+output "service_subnet_cidrs" {
+  value = oci_core_subnet.service[*].cidr_block
 }
 
 output "intra_subnet_cidrs" {
