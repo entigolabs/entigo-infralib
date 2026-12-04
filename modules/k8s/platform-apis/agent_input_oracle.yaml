@@ -29,3 +29,6 @@ platform-apis:
   database:
     environmentConfig:
       esClusterSecretStore: not-used-on-oracle
+      oci:
+        providerConfig: "{{ .tmodule.crossplane-oracle }}"
+        availabilityDomains: "{{ .toutput.oke.availability_domains }}"
