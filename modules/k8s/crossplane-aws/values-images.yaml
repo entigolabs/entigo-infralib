@@ -143,6 +143,7 @@ imageDigests:
   provider-aws-rum:v2.9.4: sha256:fdea69f2bb43173a11a712f16ee0177a0f20ea9e74eece4d54d5133f646445e6
   provider-aws-s3:v2.9.4: sha256:4872e3f233e6f0bb0c921950d7a969dc087b3ba40e73a1d724adc2d53f779c91
   provider-aws-s3control:v2.9.4: sha256:b3bd33ba1bca05ea9808a17dbd823b0a6b40274eee78376b407080c275d3e5da
+  provider-aws-s3files:v2.9.4: sha256:95a2a00a511f67a9e757edbae1913bfc4a5a5432f2635ad8f42a7aebe46e7a81
   provider-aws-sagemaker:v2.9.4: sha256:cec0e5103bc06294fe2db493d09a3bf5c2243024184bdf10cf23df331cda0a71
   provider-aws-scheduler:v2.9.4: sha256:f7a0a7311060c24a6fc6b0f9f344aa5ec3370aaa18308e741dec30ad58e63fda
   provider-aws-schemas:v2.9.4: sha256:575ae20d6c8d00625d9502651ac14202e370f955d5fc5e505f730925e6b9f1e5
