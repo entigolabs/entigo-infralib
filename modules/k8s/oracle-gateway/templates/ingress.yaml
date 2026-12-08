@@ -1,6 +1,22 @@
 {{- if eq .Values.global.cloudProvider "oracle" }}
 {{- range $name, $cfg := .Values.gateways }}
 {{- if and (kindIs "map" $cfg) $cfg.enabled $cfg.domain }}
+{{- if $.Values.certificateIssuer }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}-tls
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ $name }}-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: {{ $.Values.certificateIssuer }}
+  dnsNames:
+    - "*.{{ $cfg.domain }}"
+{{- end }}
 ---
 # NIC (not CCM) provisions this load balancer and terminates client TLS with the real
 # wildcard cert by OCID - see the README for why. Host is a wildcard, not per-app: matches
@@ -11,12 +27,20 @@ kind: Ingress
 metadata:
   name: {{ $name }}
   annotations:
+    {{- if not $.Values.certificateIssuer }}
     oci-native-ingress.oraclecloud.com/certificate-ocid: {{ $cfg.certificateOcid | quote }}
+    {{- end }}
     oci-native-ingress.oraclecloud.com/https-listener-port: "443"
     # backend-tls-enabled left unset (true, default) - NIC re-encrypts to Envoy with
     # templates/secret.yaml's throwaway cert, unverified. See that template's comment.
 spec:
   ingressClassName: {{ $cfg.ingressClassName }}
+  {{- if $.Values.certificateIssuer }}
+  tls:
+    - hosts:
+        - {{ printf "*.%s" $cfg.domain | quote }}
+      secretName: {{ $name }}-tls
+  {{- end }}
   rules:
     - host: {{ printf "*.%s" $cfg.domain | quote }}
       http:

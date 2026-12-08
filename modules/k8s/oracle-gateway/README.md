@@ -82,6 +82,13 @@ A deployment that needs a third gateway (a partner-facing one, say) adds another
 with its own `ingressClassName`/`certificateOcid`/`domain` - no new module, no new Helm
 release.
 
+## Certificates from cert-manager
+
+`certificateIssuer` names a cert-manager `ClusterIssuer`, as in `modules/k8s/azure-gateway`: each
+gateway gets a wildcard `Certificate` and NIC serves its Secret in place of `certificateOcid`. Such a
+deployment needs no `oracle/pca` (`oracle/kms` `create_ca_key: false`, `oracle/dns`
+`create_certificate = false`).
+
 ## A gateway exists only for a kind of zone that exists
 
 `external` takes its domain from `modules/oracle/dns`'s `public_domain`, `internal` from
