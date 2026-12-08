@@ -90,7 +90,8 @@ deployment needs no `oracle/pca` (`oracle/kms` `create_ca_key: false`, `oracle/d
 `create_certificate = false`), but the `cert-manager` and `external-secrets` modules.
 
 NIC imports the Secret into OCI Certificates, which wants a common name on the certificate and the
-server certificate apart from its chain. cert-manager puts an intermediate CA next to the server
+server certificate apart from its chain. The common name is `*.<domain>` and may be 64 characters
+at most, so the domain 62. cert-manager puts an intermediate CA next to the server
 certificate in `tls.crt` and the root in `ca.crt`, and NIC then passes all of `tls.crt` as the server
 certificate. So an `ExternalSecret` copies the Secret into `<gateway>-lb-tls` with the whole chain in
 `tls.crt` and no `ca.crt`, the layout NIC splits itself, and the `Ingress` uses that copy. A renewed

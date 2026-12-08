@@ -1,3 +1,2 @@
-# cert-manager alone: the module has no ACME ClusterIssuer for Oracle, the test issues from a self-signed Issuer
 clusterIssuer:
   create: false
