@@ -17,6 +17,7 @@ spec:
     group: cert-manager.io
     kind: ClusterIssuer
     name: {{ .certificateIssuer | default $.Values.certificateIssuer }}
+  commonName: "*.{{ .domain }}"
   dnsNames:
     - {{ .domain }}
     - "*.{{ .domain }}"

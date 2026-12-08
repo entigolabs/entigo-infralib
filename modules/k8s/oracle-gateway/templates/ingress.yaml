@@ -17,6 +17,7 @@ spec:
   commonName: "*.{{ $cfg.domain }}"
   dnsNames:
     - "*.{{ $cfg.domain }}"
+    - {{ $cfg.domain }}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
