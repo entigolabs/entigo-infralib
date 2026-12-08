@@ -14,6 +14,7 @@ spec:
   issuerRef:
     kind: ClusterIssuer
     name: {{ $.Values.certificateIssuer }}
+  commonName: "*.{{ $cfg.domain }}"
   dnsNames:
     - "*.{{ $cfg.domain }}"
 {{- end }}
