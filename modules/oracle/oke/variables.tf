@@ -21,6 +21,12 @@ variable "lb_ingress_ports" {
   default     = [80, 443]
 }
 
+variable "lb_service_source_cidrs" {
+  description = "Address ranges the service load balancer accepts lb_ingress_ports from. Empty creates no service load balancer NSG, so a service load balancer accepts nothing on those ports."
+  type        = list(string)
+  default     = []
+}
+
 variable "private_subnet_id" {
   description = "Subnet for the Kubernetes API endpoint when is_public_ip_enabled is false."
   type        = string

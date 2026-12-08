@@ -262,6 +262,37 @@ resource "oci_core_network_security_group_security_rule" "lb_int" {
   }
 }
 
+# A third NSG for a service load balancer, so the networks allowed to reach applications can
+# differ from those allowed to reach the platform tools behind the internal one. Created only
+# when lb_service_source_cidrs is set.
+resource "oci_core_network_security_group" "lb_service" {
+  count          = length(var.lb_service_source_cidrs) > 0 ? 1 : 0
+  compartment_id = var.compartment_id
+  vcn_id         = var.vcn_id
+  display_name   = "${var.prefix}-oke-lb-service"
+}
+
+resource "oci_core_network_security_group_security_rule" "lb_service" {
+  for_each = {
+    for pair in setproduct(var.lb_service_source_cidrs, var.lb_ingress_ports) :
+    "${pair[0]}:${pair[1]}" => { source = pair[0], port = pair[1] }
+  }
+
+  network_security_group_id = oci_core_network_security_group.lb_service[0].id
+  direction                 = "INGRESS"
+  protocol                  = "6" # TCP
+  source                    = each.value.source
+  source_type               = "CIDR_BLOCK"
+  description               = "Ingress from ${each.value.source} to service load balancers on ${each.value.port}"
+
+  tcp_options {
+    destination_port_range {
+      min = each.value.port
+      max = each.value.port
+    }
+  }
+}
+
 # Needed only to resolve the tenancy OCID for the tenancy_id output (used by crossplane-oracle's
 # Instance Principal credentials secret), which has no other source. Compartments here are
 # flat - a single level below the tenancy root - so the parent of var.compartment_id is
