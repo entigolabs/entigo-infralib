@@ -270,7 +270,7 @@ resource "oci_core_network_security_group_security_rule" "lb_int" {
   protocol                  = "6" # TCP
   source                    = each.value.source
   source_type               = "CIDR_BLOCK"
-  description               = "Ingress from ${each.value.source} to internal load balancers on ${each.value.port}"
+  description               = each.value.source == local.vcn_cidr ? "In-VCN ingress to internal load balancers on ${each.value.port}" : "Ingress from ${each.value.source} to internal load balancers on ${each.value.port}"
 
   tcp_options {
     destination_port_range {
