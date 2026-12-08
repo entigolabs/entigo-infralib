@@ -1,4 +1,6 @@
 platform-apis:
+  # The PostgreSQLCluster suite observes a DB system, which needs a workspace.
+  workspace: biz
   # The PostgreSQLCluster end-to-end suite (platform-apis test/tests/k8s_postgresqlcluster_oci_test.go).
   postgresqlcluster:
     install: true
