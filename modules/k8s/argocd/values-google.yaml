@@ -13,4 +13,4 @@ argocd:
       enabled: true
 
 google:
-  backendTimeoutSec: 30
+  backendTimeoutSec: 60
