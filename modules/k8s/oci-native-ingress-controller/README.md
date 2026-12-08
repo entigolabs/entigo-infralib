@@ -17,7 +17,15 @@ The entry's key is the `IngressClass` name, so an app selects one with
 | entry | load balancer | NSG |
 |---|---|---|
 | `external` | public subnet, default class | `oke.lb_nsg_id` - ports from anywhere |
-| `internal` | private subnet, `isPrivate: true` | `oke.lb_int_nsg_id` - ports from the VCN CIDR |
+| `internal` | control subnet, `isPrivate: true` | `oke.lb_int_nsg_id` - ports from `lb_int_source_cidrs`, the VCN CIDR by default |
+| `service` | service subnet, `isPrivate: true`, disabled | `oke.lb_service_nsg_id` - ports from `lb_service_source_cidrs` |
+
+The control and service subnets are both the private subnet unless `modules/oracle/vpc` sets
+`subnet_split_mode: spoke`. In spoke mode each is its own address range, so a hub firewall
+can let one network reach applications on `service` without letting it reach the platform
+tools on `internal`. A deployment enables `service` with `ingressClasses.service.enabled:
+true`, lists the networks that may reach it in `oracle/oke`'s `lb_service_source_cidrs`, and
+sets `modules/k8s/oracle-gateway`'s `service` gateway.
 
 Each class exists only for a kind of DNS zone that exists: `external` takes `domain` from
 `modules/oracle/dns`'s `public_domain`, `internal` from `private_domain`, and a class whose
@@ -133,9 +141,9 @@ sits at the root of Oracle's repository, outside the chart.
    pod will not terminate until the new one is Ready, and the new one cannot become Ready until
    the old one releases the lease. Every upgrade deadlocks until a pod is deleted by hand.
 3. **`ingressClasses.<entry>.subnetId` and `oci-native-ingress-controller.subnet_id`** are
-   wired from `.toutput.vpc.public_subnet_id` and `.toutput.vpc.private_subnet_id`, both
-   **singular** outputs added to `modules/oracle/vpc` alongside its `public_subnets` /
-   `private_subnets` lists - the agent's k8s Helm value templating (`agent_input_oracle.yaml`)
+   wired from `.toutput.vpc.public_subnet_id`, `.toutput.vpc.control_subnet_id` and
+   `.toutput.vpc.service_subnet_id`, all **singular** outputs added to `modules/oracle/vpc`
+   alongside its list outputs - the agent's k8s Helm value templating (`agent_input_oracle.yaml`)
    has no way to index into a list output the way Terraform module variables get auto-wired,
    so anything needing exactly one OCID as a plain string needs its own singular output.
 4. **The vendored `templates/deployment.yaml` labels its `Namespace` from `namespaceLabels`.**

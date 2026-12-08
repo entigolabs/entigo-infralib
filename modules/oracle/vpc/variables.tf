@@ -19,6 +19,18 @@ variable "network_compartment_id" {
   default  = null
 }
 
+variable "subnet_split_mode" {
+  description = "How the VCN range is split into subnets that are not listed explicitly: default, or spoke for separate control, service and compute ranges."
+  type        = string
+  nullable    = false
+  default     = "default"
+
+  validation {
+    condition     = contains(["default", "spoke"], var.subnet_split_mode)
+    error_message = "subnet_split_mode must be default or spoke."
+  }
+}
+
 variable "vpc_cidr" {
   type     = string
   nullable = false

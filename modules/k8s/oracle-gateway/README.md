@@ -69,7 +69,17 @@ gateways:
     ingressClassName: internal
     certificateOcid: ""   # .toutput.dns.int_cert_ocid
     domain: ""            # .toutput.dns.private_domain
+  service:
+    enabled: true
+    ingressClassName: service
+    certificateOcid: ""   # set by the deployment
+    domain: ""            # set by the deployment
 ```
+
+`service` is for applications that networks reach without reaching the platform tools behind
+`internal`, through `modules/k8s/oci-native-ingress-controller`'s `service` class. No zone is
+created for it, so it is deployed only once the deployment sets its `domain`, a name inside a
+zone external-dns publishes into, and the OCID of a certificate covering `*.<domain>`.
 
 Each still gets its own OCI load balancer and `IngressClass` - the same `external`/`internal`
 split every app's `Ingress` already had - but both now live in one namespace
