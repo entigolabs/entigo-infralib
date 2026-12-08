@@ -34,6 +34,41 @@ output "private_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
+# The subnets per role, named as in modules/aws/vpc, so consumers can be wired by role. The
+# private subnets hold all three roles: the Kubernetes API endpoint and the internal load
+# balancer (control), a service load balancer (service) and the nodes (compute).
+output "control_subnets" {
+  value = oci_core_subnet.private[*].id
+}
+
+output "control_subnet_id" {
+  value = element(oci_core_subnet.private[*].id, 0)
+}
+
+output "control_subnet_cidrs" {
+  value = oci_core_subnet.private[*].cidr_block
+}
+
+output "service_subnets" {
+  value = oci_core_subnet.private[*].id
+}
+
+output "service_subnet_id" {
+  value = element(oci_core_subnet.private[*].id, 0)
+}
+
+output "service_subnet_cidrs" {
+  value = oci_core_subnet.private[*].cidr_block
+}
+
+output "compute_subnets" {
+  value = oci_core_subnet.private[*].id
+}
+
+output "compute_subnet_cidrs" {
+  value = oci_core_subnet.private[*].cidr_block
+}
+
 output "pod_subnets" {
   value = oci_core_subnet.pod[*].id
 }

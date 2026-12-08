@@ -11,3 +11,6 @@ argocd:
     httproute:
       # google has no ingress, the gateway route is always on
       enabled: true
+
+google:
+  backendTimeoutSec: 60

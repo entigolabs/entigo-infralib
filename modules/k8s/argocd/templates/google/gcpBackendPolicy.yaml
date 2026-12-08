@@ -1,0 +1,15 @@
+{{- if eq .Values.global.cloudProvider "google" }}
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Name }}
+spec:
+  default:
+    timeoutSec: {{ .Values.google.backendTimeoutSec }}
+  targetRef:
+    group: ""
+    kind: Service
+    name: {{ .Release.Name }}-server
+{{- end }}

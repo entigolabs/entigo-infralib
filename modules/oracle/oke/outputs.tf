@@ -56,6 +56,12 @@ output "lb_int_nsg_id" {
   value = oci_core_network_security_group.lb_int.id
 }
 
+# The same, for a service load balancer, from lb_service_source_cidrs. Empty when those are
+# not set.
+output "lb_service_nsg_id" {
+  value = join("", oci_core_network_security_group.lb_service[*].id)
+}
+
 output "kubernetes_service_ip" {
   # The in-cluster kube-apiserver ClusterIP, which Kubernetes always assigns as the first
   # address of the services CIDR. NetworkPolicies that need to allow egress to the API
