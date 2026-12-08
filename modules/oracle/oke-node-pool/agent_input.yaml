@@ -4,8 +4,9 @@ compartment_id: "{{ .agent.accountId }}"
 
 cluster_id: "{{ .toutput.oke.cluster_id }}"
 kubernetes_version: "{{ .toutput.oke.kubernetes_version }}"
+# A vpc built before subnet_split_mode has no compute output; its private subnet is the same.
 subnet_ids: |
-  ["{{ .toutput.vpc.compute_subnets[0] }}"]
+  ["{{ .toptout.vpc.compute_subnets[0] | .toutput.vpc.private_subnets[0] }}"]
 pod_subnet_ids: |
   ["{{ .toutput.vpc.pod_subnets[0] }}"]
 # Without the cluster's NSGs nothing allows traffic in to these nodes' pods, so pods on the
