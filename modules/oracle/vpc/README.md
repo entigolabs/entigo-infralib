@@ -25,6 +25,10 @@ subnet, so a network allowed to reach applications can also reach the platform t
 The `control` slice is a `/25` up to a `/19` VCN and a `/26` from a `/20`, as in
 `modules/aws/vpc`. The rest of the first eighth is left free. There is no `intra` subnet.
 
+Choose the mode when the environment is built. Changing it later moves every subnet to a new
+range, and the new ranges overlap the old ones while nodes, load balancers and the Kubernetes
+API endpoint still use them, so the change needs the network and cluster rebuilt.
+
 The `control_subnets`, `service_subnets` and `compute_subnets` outputs, with their singular
 `_subnet_id` and `_subnet_cidrs` forms, name the subnets per role in both modes; in default
 mode all three are the `private` subnet. `compute_subnets` is the node subnet, and the pods
