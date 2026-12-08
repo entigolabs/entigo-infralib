@@ -85,9 +85,21 @@ release.
 ## Certificates from cert-manager
 
 `certificateIssuer` names a cert-manager `ClusterIssuer`, as in `modules/k8s/azure-gateway`: each
-gateway gets a wildcard `Certificate` and NIC serves its Secret in place of `certificateOcid`. Such a
+gateway gets a wildcard `Certificate` and NIC serves it in place of `certificateOcid`. Such a
 deployment needs no `oracle/pca` (`oracle/kms` `create_ca_key: false`, `oracle/dns`
-`create_certificate = false`).
+`create_certificate = false`), but the `cert-manager` and `external-secrets` modules.
+
+NIC imports the Secret into OCI Certificates, which wants a common name on the certificate and the
+server certificate apart from its chain. cert-manager puts an intermediate CA next to the server
+certificate in `tls.crt` and the root in `ca.crt`, and NIC then passes all of `tls.crt` as the server
+certificate. So an `ExternalSecret` copies the Secret into `<gateway>-lb-tls` with the whole chain in
+`tls.crt` and no `ca.crt`, the layout NIC splits itself, and the `Ingress` uses that copy. A renewed
+certificate reaches the load balancer within the copy's refresh interval.
+
+The issuer has to deliver its root in `ca.crt`, as a Vault or CA issuer does: OCI Certificates wants the chain up
+to the root, so an ACME issuer such as `letsencrypt` does not work here. OCI keeps the imported certificate under
+the name `oci-nic-<Secret UID>` and does not let its names change: after a change of `domain`, or an import that
+ended FAILED, delete the Secret `<gateway>-lb-tls` so the copy is made anew. NIC never deletes what it imported.
 
 ## A gateway exists only for a kind of zone that exists
 

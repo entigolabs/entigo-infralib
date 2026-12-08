@@ -17,6 +17,28 @@ spec:
   commonName: "*.{{ $cfg.domain }}"
   dnsNames:
     - "*.{{ $cfg.domain }}"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $name }}-lb-tls
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: SecretStore
+    name: {{ $.Release.Name }}-tls
+  target:
+    name: {{ $name }}-lb-tls
+    template:
+      type: kubernetes.io/tls
+      data:
+        tls.crt: '{{ `{{ index . "tls.crt" | trim }}{{ "\n" }}{{ index . "ca.crt" }}` }}'
+        tls.key: '{{ `{{ index . "tls.key" }}` }}'
+  dataFrom:
+    - extract:
+        key: {{ $name }}-tls
 {{- end }}
 ---
 # NIC (not CCM) provisions this load balancer and terminates client TLS with the real
@@ -40,7 +62,7 @@ spec:
   tls:
     - hosts:
         - {{ printf "*.%s" $cfg.domain | quote }}
-      secretName: {{ $name }}-tls
+      secretName: {{ $name }}-lb-tls
   {{- end }}
   rules:
     - host: {{ printf "*.%s" $cfg.domain | quote }}
