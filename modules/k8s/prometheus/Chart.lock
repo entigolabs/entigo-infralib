@@ -1,12 +1,12 @@
 dependencies:
 - name: prometheus
   repository: https://prometheus-community.github.io/helm-charts
-  version: 29.47.2
+  version: 31.0.0
 - name: prometheus-operator-crds
   repository: https://prometheus-community.github.io/helm-charts
   version: 33.0.2
 - name: prometheus-blackbox-exporter
   repository: https://prometheus-community.github.io/helm-charts
-  version: 11.21.3
-digest: sha256:07169272568236650e9bebb7ff8742e8369a995f66d80ed40999ea44fdebaee2
-generated: "2026-11-13T08:31:53.60540859Z"
+  version: 12.0.0
+digest: sha256:1c595a33fa27ca286f75b66ca84fc987544de21863899733db84ddbdafd96522
+generated: "2026-11-30T07:18:13.140381037Z"
