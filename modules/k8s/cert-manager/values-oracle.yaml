@@ -1,0 +1,6 @@
+global:
+  cloudProvider: oracle
+
+cert-manager:
+  serviceAccount:
+    create: true
