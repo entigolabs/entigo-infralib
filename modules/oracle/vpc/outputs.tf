@@ -45,7 +45,7 @@ output "control_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
-output "control_subnet_cidrs" {
+output "control_subnets_cidr_blocks" {
   value = oci_core_subnet.private[*].cidr_block
 }
 
@@ -57,7 +57,7 @@ output "service_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
-output "service_subnet_cidrs" {
+output "service_subnets_cidr_blocks" {
   value = oci_core_subnet.private[*].cidr_block
 }
 
@@ -65,7 +65,7 @@ output "compute_subnets" {
   value = oci_core_subnet.private[*].id
 }
 
-output "compute_subnet_cidrs" {
+output "compute_subnets_cidr_blocks" {
   value = oci_core_subnet.private[*].cidr_block
 }
 
