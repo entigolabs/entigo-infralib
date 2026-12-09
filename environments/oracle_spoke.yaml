@@ -1,0 +1,9 @@
+# Agent configuration of the oracle_spoke environment: oracle/vpc alone in
+# spoke subnet mode (modules/oracle/vpc/test/oracle_spoke.yaml). Shares the
+# compartment with oracle_biz and oracle_pri; nothing else is deployed under
+# this prefix.
+steps:
+  - name: net
+    type: terraform
+    modules:
+      - source: oracle/vpc
