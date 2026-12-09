@@ -22,9 +22,7 @@ platform-apis:
       # The guard on the service group, see agent_input.yaml. On Oracle the nodes and the pods
       # are in separate subnets, so both are listed: in default mode the service subnet is the
       # node subnet and the group is skipped, in spoke mode it is created.
-      podCidrs: "{{ .toptout.vpc.compute_subnet_cidrs }},{{ .toptout.vpc.pod_subnet_cidrs }}"
-      service:
-        cidrs: "{{ .toptout.vpc.service_subnet_cidrs }}"
+      podCidrs: "{{ .toptout.vpc.compute_subnets_cidr_blocks }},{{ .toptout.vpc.pod_subnet_cidrs }}"
     environmentConfig:
       oracleProvider: "{{ .tmodule.crossplane-oracle }}"
       secretStoreNamespace: not-used-on-oracle
