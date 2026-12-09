@@ -5,7 +5,7 @@
 modules:
   - name: terraform-aws-vpc
     source: terraform-aws-modules/vpc/aws
-    version: 6.8.0
+    version: 6.9.0
     repository: https://github.com/terraform-aws-modules/terraform-aws-vpc
-    commit: 577ad620abe00da27a3a0f1e5acee041959fb3be
-    checksum: sha256:21820477961381eccbc1d68512dbde49baf06f992edc0629ed26c6843404b11b
+    commit: de96717ffa9ef9315ea14687055c0d53f85db5c6
+    checksum: sha256:f9fe6c8ef500a86d38d34e2abacaae7fc4c17f71f998cd48808611713b7914ef
