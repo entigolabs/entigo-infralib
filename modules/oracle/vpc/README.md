@@ -6,6 +6,34 @@ internet, NAT and service gateway, and one route table per tier: `public` to the
 gateway, `private` and `pod` to the NAT and service gateways, `intra` and `database` to the
 service gateway only.
 
+### `subnet_split_mode: spoke` gives each role its own range ###
+
+In a hub-and-spoke network the hub firewall tells traffic apart only by the address range it
+is sent to. In default mode the internal load balancer and the nodes share the `private`
+subnet, so a network allowed to reach applications can also reach the platform tools.
+
+`subnet_split_mode: spoke` splits the range the way `modules/aws/vpc` does:
+
+| Range                 | Subnets             | Holds                                            |
+| --------------------- | ------------------- | ------------------------------------------------ |
+| first eighth, a slice | `control`           | the internal load balancer, the Kubernetes API   |
+| second eighth         | `public`            | the external load balancer                       |
+| third eighth          | `service`           | the service load balancer                        |
+| fourth eighth         | `database`          | databases                                        |
+| second half           | `compute` and `pod` | nodes, in a quarter of it, and pods, in its half |
+
+The `control` slice is a `/25` up to a `/19` VCN and a `/26` from a `/20`, as in
+`modules/aws/vpc`. The rest of the first eighth is left free. There is no `intra` subnet.
+
+Choose the mode when the environment is built. Changing it later moves every subnet to a new
+range, and the new ranges overlap the old ones while nodes, load balancers and the Kubernetes
+API endpoint still use them, so the change needs the network and cluster rebuilt.
+
+The `control_subnets`, `service_subnets` and `compute_subnets` outputs, with their singular
+`_subnet_id` and `_subnet_cidrs` forms, name the subnets per role in both modes; in default
+mode all three are the `private` subnet. `compute_subnets` is the node subnet, and the pods
+are in `pod_subnets` inside the same range.
+
 ### With `vcn_id`, the module creates only subnets ###
 
 Setting `vcn_id` puts the subnets into a VCN that already exists, typically one a central network
@@ -68,8 +96,8 @@ Allow any-user to use    private-ips            in compartment id <network-compa
 
 **The cluster**, the tenth, allocates pod IPs in the `pod` subnet.
 
-**The ingress controller**, the last three, places the internal load balancer in the `private`
-subnet. The statements name the namespace and service account of
+**The ingress controller**, the last three, places the internal and service load balancers in
+the `control` and `service` subnets. The statements name the namespace and service account of
 `modules/k8s/oci-native-ingress-controller`: they follow its `deploymentNamespace` value and the
 `oci-native-ingress-controller` service account in `templates/policy.yaml`.
 

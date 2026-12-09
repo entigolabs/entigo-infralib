@@ -232,9 +232,27 @@ resource "oci_core_network_security_group_security_rule" "lb" {
   }
 }
 
-# A second NSG for *internal* load balancers - same ports, reachable only from inside the VCN.
-# modules/k8s/oci-native-ingress-controller attaches this to the load balancer of an
-# IngressClass with isPrivate = true, the way it attaches the one above to the public class.
+locals {
+  vcn_cidr              = data.oci_core_vcn.this.cidr_blocks[0]
+  lb_int_source_cidrs   = length(var.lb_int_source_cidrs) > 0 ? var.lb_int_source_cidrs : [local.vcn_cidr]
+  create_lb_service_nsg = length(var.lb_service_source_cidrs) > 0
+
+  # One rule per source and port. A rule from the VCN range keeps the bare port as its key, the
+  # key these rules had when the VCN was their only source, so existing rules are not replaced.
+  lb_int_rules = {
+    for pair in setproduct(local.lb_int_source_cidrs, var.lb_ingress_ports) :
+    (pair[0] == local.vcn_cidr ? tostring(pair[1]) : "${pair[0]}:${pair[1]}") => { source = pair[0], port = pair[1] }
+  }
+  lb_service_rules = {
+    for pair in setproduct(var.lb_service_source_cidrs, var.lb_ingress_ports) :
+    "${pair[0]}:${pair[1]}" => { source = pair[0], port = pair[1] }
+  }
+}
+
+# A second NSG for *internal* load balancers - same ports, reachable only from
+# lb_int_source_cidrs, the VCN by default. modules/k8s/oci-native-ingress-controller attaches
+# this to the load balancer of the internal IngressClass, the way it attaches the one above to
+# the public class.
 #
 # Two NSGs rather than one with both sources because the whole point of a private load balancer
 # is that its NSG does not say 0.0.0.0/0. Sharing an NSG would silently make it public.
@@ -245,38 +263,35 @@ resource "oci_core_network_security_group" "lb_int" {
 }
 
 resource "oci_core_network_security_group_security_rule" "lb_int" {
-  for_each = { for port in var.lb_ingress_ports : tostring(port) => port }
+  for_each = local.lb_int_rules
 
   network_security_group_id = oci_core_network_security_group.lb_int.id
   direction                 = "INGRESS"
   protocol                  = "6" # TCP
-  source                    = data.oci_core_vcn.this.cidr_blocks[0]
+  source                    = each.value.source
   source_type               = "CIDR_BLOCK"
-  description               = "In-VCN ingress to internal load balancers on ${each.key}"
+  description               = each.value.source == local.vcn_cidr ? "In-VCN ingress to internal load balancers on ${each.value.port}" : "Ingress from ${each.value.source} to internal load balancers on ${each.value.port}"
 
   tcp_options {
     destination_port_range {
-      min = each.value
-      max = each.value
+      min = each.value.port
+      max = each.value.port
     }
   }
 }
 
-# A third NSG for a service load balancer, so the networks allowed to reach applications can
+# A third NSG for the service load balancer, so the networks allowed to reach applications can
 # differ from those allowed to reach the platform tools behind the internal one. Created only
 # when lb_service_source_cidrs is set.
 resource "oci_core_network_security_group" "lb_service" {
-  count          = length(var.lb_service_source_cidrs) > 0 ? 1 : 0
+  count          = local.create_lb_service_nsg ? 1 : 0
   compartment_id = var.compartment_id
   vcn_id         = var.vcn_id
   display_name   = "${var.prefix}-oke-lb-service"
 }
 
 resource "oci_core_network_security_group_security_rule" "lb_service" {
-  for_each = {
-    for pair in setproduct(var.lb_service_source_cidrs, var.lb_ingress_ports) :
-    "${pair[0]}:${pair[1]}" => { source = pair[0], port = pair[1] }
-  }
+  for_each = local.lb_service_rules
 
   network_security_group_id = oci_core_network_security_group.lb_service[0].id
   direction                 = "INGRESS"

@@ -10,18 +10,34 @@ locals {
   create_route_tables            = coalesce(var.create_route_tables, local.create_vcn)
   public_subnets_allow_public_ip = coalesce(var.public_subnets_allow_public_ip, local.create_vcn)
 
-  first_half  = cidrsubnet(local.vpc_cidr, 1, 0)
-  second_half = cidrsubnet(local.vpc_cidr, 1, 1)
+  spoke         = var.subnet_split_mode == "spoke"
+  vpc_cidr_size = tonumber(split("/", local.vpc_cidr)[1])
+  first_half    = cidrsubnet(local.vpc_cidr, 1, 0)
+  second_half   = cidrsubnet(local.vpc_cidr, 1, 1)
 
+  # In default mode the first half holds the workloads and the second half everything else.
   # Pods get a quarter of the VCN and instances an eighth: pods are the tier that runs out, at
   # max_pods_per_node (31) VCN IPs reserved per node. The other way round caps a /21 at 8 nodes.
   # The eighth between them is unallocated - OKE's services_cidr is virtual, outside the VCN.
-  private_subnets = var.private_subnets == null ? [cidrsubnet(local.first_half, 2, 0)] : var.private_subnets
-  pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.first_half, 1, 1)] : var.pod_subnets
+  #
+  # Spoke mode follows modules/aws/vpc's spoke layout, so a hub firewall can tell each role
+  # apart by one address range: the first half is split into control, public, service and
+  # database eighths, and the second half is the compute range, holding the nodes and pods in
+  # the same proportions as default mode. The control range is sized as in aws/vpc, the second
+  # small block of the first eighth; the first block, aws/vpc's transit gateway range, stays
+  # free, since a DRG attaches to the VCN and needs no subnet. OCI subnets are regional, so
+  # each role is one subnet rather than one per availability domain.
+  workload_range = local.spoke ? local.second_half : local.first_half
+  control_range  = cidrsubnet(cidrsubnet(local.first_half, 2, 0), (local.vpc_cidr_size <= 19 ? 22 : 23) - local.vpc_cidr_size, 1)
 
-  public_subnets   = var.public_subnets == null ? [cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
-  intra_subnets    = var.intra_subnets == null ? [cidrsubnet(local.second_half, 2, 1)] : var.intra_subnets
-  database_subnets = var.database_subnets == null ? [cidrsubnet(local.second_half, 2, 2)] : var.database_subnets
+  private_subnets = var.private_subnets == null ? [cidrsubnet(local.workload_range, 2, 0)] : var.private_subnets
+  pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.workload_range, 1, 1)] : var.pod_subnets
+  control_subnets = local.spoke ? [local.control_range] : []
+  service_subnets = local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []
+
+  public_subnets   = var.public_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 1) : cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
+  intra_subnets    = var.intra_subnets == null ? (local.spoke ? [] : [cidrsubnet(local.second_half, 2, 1)]) : var.intra_subnets
+  database_subnets = var.database_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 3) : cidrsubnet(local.second_half, 2, 2)] : var.database_subnets
 
   services_cidr = data.oci_core_services.all.services[0].cidr_block
 
@@ -133,8 +149,9 @@ resource "oci_core_route_table" "public" {
 }
 
 resource "oci_core_route_table" "private" {
-  # Shared with the pod subnet, which needs the same NAT + service gateway egress.
-  count          = local.create_route_tables && length(local.private_subnets) + length(local.pod_subnets) > 0 ? 1 : 0
+  # Shared with the pod, control and service subnets, which need the same NAT + service gateway
+  # egress.
+  count          = local.create_route_tables && length(local.private_subnets) + length(local.pod_subnets) + length(local.control_subnets) + length(local.service_subnets) > 0 ? 1 : 0
   compartment_id = local.network_compartment_id
   vcn_id         = local.vcn_id
   display_name   = "${var.prefix}-private"
@@ -180,7 +197,29 @@ resource "oci_core_subnet" "private" {
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.private_subnets[count.index]
-  display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-private-${count.index}")
+  display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-${local.spoke ? "compute" : "private"}-${count.index}")
+  route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
+  prohibit_public_ip_on_vnic = true
+}
+
+# Spoke mode only: the internal load balancer and the Kubernetes API endpoint.
+resource "oci_core_subnet" "control" {
+  count                      = length(local.control_subnets)
+  compartment_id             = local.network_compartment_id
+  vcn_id                     = local.vcn_id
+  cidr_block                 = local.control_subnets[count.index]
+  display_name               = "${var.prefix}-control-${count.index}"
+  route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
+  prohibit_public_ip_on_vnic = true
+}
+
+# Spoke mode only: the service load balancer.
+resource "oci_core_subnet" "service" {
+  count                      = length(local.service_subnets)
+  compartment_id             = local.network_compartment_id
+  vcn_id                     = local.vcn_id
+  cidr_block                 = local.service_subnets[count.index]
+  display_name               = "${var.prefix}-service-${count.index}"
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 }

@@ -21,6 +21,12 @@ variable "lb_ingress_ports" {
   default     = [80, 443]
 }
 
+variable "lb_int_source_cidrs" {
+  description = "Address ranges the internal load balancer accepts lb_ingress_ports from. Empty means the VCN's range."
+  type        = list(string)
+  default     = []
+}
+
 variable "lb_service_source_cidrs" {
   description = "Address ranges the service load balancer accepts lb_ingress_ports from. Empty creates no service load balancer NSG, so a service load balancer accepts nothing on those ports."
   type        = list(string)
@@ -28,7 +34,7 @@ variable "lb_service_source_cidrs" {
 }
 
 variable "private_subnet_id" {
-  description = "Subnet for the Kubernetes API endpoint when is_public_ip_enabled is false."
+  description = "Subnet for the Kubernetes API endpoint when is_public_ip_enabled is false. Wired from modules/oracle/vpc's control subnet."
   type        = string
 }
 

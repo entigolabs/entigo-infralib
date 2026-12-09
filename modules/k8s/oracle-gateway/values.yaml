@@ -27,3 +27,11 @@ gateways:
     ingressClassName: internal
     certificateOcid: ""
     domain: ""
+  # Fronts applications through modules/k8s/oci-native-ingress-controller's service class. No
+  # zone is created for it, so a deployment that enables that class sets this entry's domain
+  # and the OCID of a certificate covering *.<domain>.
+  service:
+    enabled: true
+    ingressClassName: service
+    certificateOcid: ""
+    domain: ""

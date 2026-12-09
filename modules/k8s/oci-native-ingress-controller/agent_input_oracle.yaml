@@ -14,8 +14,8 @@ oci-native-ingress-controller:
   # and a DNS failure that looked nothing like an auth problem.
   region: "{{ .toutput.oke.region }}"
 
-# Both classes are wired even though `internal` ships disabled: a deployment then enables it
-# with one line (ingressClasses.internal.enabled: true) instead of also having to look up a
+# Every class is wired even though `service` ships disabled: a deployment then enables it
+# with one line (ingressClasses.service.enabled: true) instead of also having to look up a
 # subnet and an NSG OCID. Maps deep-merge across value files, so these fill in beside the
 # defaults in values.yaml rather than replacing them.
 ingressClasses:
@@ -24,6 +24,9 @@ ingressClasses:
     nsgIds: "{{ .toutput.oke.lb_nsg_id }}"
     domain: "{{ .toutput.dns.public_domain }}"
   internal:
-    subnetId: "{{ .toutput.vpc.private_subnet_id }}"
+    subnetId: "{{ .toutput.vpc.control_subnet_id }}"
     nsgIds: "{{ .toutput.oke.lb_int_nsg_id }}"
     domain: "{{ .toutput.dns.private_domain }}"
+  service:
+    subnetId: "{{ .toutput.vpc.service_subnet_id }}"
+    nsgIds: "{{ .toutput.oke.lb_service_nsg_id }}"
