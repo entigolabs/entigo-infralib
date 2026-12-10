@@ -283,7 +283,7 @@ variable "aks_main_volume_type" {
 
 variable "aks_main_volume_size" {
   type    = number
-  default = 100
+  default = 128
 }
 
 variable "aks_main_max_pods" {
@@ -325,7 +325,7 @@ variable "aks_mon_volume_type" {
 
 variable "aks_mon_volume_size" {
   type    = number
-  default = 50
+  default = 64
 }
 
 variable "aks_mon_max_pods" {
@@ -367,7 +367,7 @@ variable "aks_tools_volume_type" {
 
 variable "aks_tools_volume_size" {
   type    = number
-  default = 50
+  default = 64
 }
 
 variable "aks_tools_max_pods" {
