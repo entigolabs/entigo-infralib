@@ -68,7 +68,7 @@ variable "os_sku" {
 
 variable "volume_size" {
   type    = number
-  default = 50
+  default = 64
 }
 
 variable "volume_type" {
