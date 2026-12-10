@@ -103,13 +103,20 @@ upload_plan_artifact() {
 }
 
 # Login server of the environment's container registry: the one AZURE_ACR_NAME
-# names, else the one registry of the resource group; empty when it has none.
+# names, else the acr-proxy module's, else the one registry of the resource group;
+# empty when it has none.
 get_acr_login_server() {
     if [ -n "$AZURE_ACR_NAME" ]; then
         shackle registries azure --registry "$AZURE_ACR_NAME"
         return
     fi
     local servers
+    # The registries of modules/k8s/external-secrets, which the agent fills from the acr-proxy module
+    servers=$(for f in ./*.yaml; do yq -r '.spec.sources[]?.helm.values | from_yaml | .global.azure.createACRRegistries[]?.loginServer' "$f" 2>/dev/null; done | grep '\.' | sort -u)
+    if [ -n "$servers" ]; then
+        echo "$servers"
+        return
+    fi
     servers=$(shackle registries azure --resource-group "$AZURE_RESOURCE_GROUP") || return 1
     if [ $(echo "$servers" | grep -c .) -gt 1 ]; then
         echo "Several container registries in $AZURE_RESOURCE_GROUP, set AZURE_ACR_NAME: $(echo $servers)" >&2

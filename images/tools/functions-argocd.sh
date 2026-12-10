@@ -137,12 +137,12 @@ stringData:
     # ACR refresh tokens are valid for 3 hours, ESO adopts and keeps the secrets refreshed afterwards
     # The names and urls must match the ExternalSecrets in modules/k8s/external-secrets/templates/azure/acr.yaml
     if [ "$PROVIDER" == "azure" ]; then
-        local acr_server
-        acr_server=$(get_acr_login_server) || { echo "Failed to find the ACR login server"; exit 24; }
-        if [ -n "$acr_server" ]; then
+        local acr_servers acr_server
+        acr_servers=$(get_acr_login_server) || { echo "Failed to find the ACR login server"; exit 24; }
+        for acr_server in $acr_servers; do
             argocd_seed_registry_creds "repo-${acr_server%%.*}" "$namespace" "$acr_server" "$ACR_TOKEN_USERNAME" \
                 get_acr_token "$acr_server"
-        fi
+        done
     fi
     # Register credential-less OCI registries found in application files
     # ArgoCD requires a repository entry with enableOCI even for public OCI registries
