@@ -50,13 +50,13 @@ output "lb_nsg_id" {
   value = oci_core_network_security_group.lb.id
 }
 
-# The same, for load balancers of an IngressClass with isPrivate = true: accepts the same ports
-# but only from inside the VCN.
+# The same, for the internal load balancer: accepts the same ports but only from
+# lb_int_source_cidrs, the VCN by default.
 output "lb_int_nsg_id" {
   value = oci_core_network_security_group.lb_int.id
 }
 
-# The same, for a service load balancer, from lb_service_source_cidrs. Empty when those are
+# The same, for the service load balancer, from lb_service_source_cidrs. Empty when those are
 # not set.
 output "lb_service_nsg_id" {
   value = join("", oci_core_network_security_group.lb_service[*].id)

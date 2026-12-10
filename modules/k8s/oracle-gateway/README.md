@@ -69,7 +69,17 @@ gateways:
     ingressClassName: internal
     certificateOcid: ""   # .toutput.dns.int_cert_ocid
     domain: ""            # .toutput.dns.private_domain
+  service:
+    enabled: true
+    ingressClassName: service
+    certificateOcid: ""   # set by the deployment
+    domain: ""            # set by the deployment
 ```
+
+`service` is for applications that networks reach without reaching the platform tools behind
+`internal`, through `modules/k8s/oci-native-ingress-controller`'s `service` class. No zone is
+created for it, so it is deployed only once the deployment sets its `domain`, a name inside a
+zone external-dns publishes into, and the OCID of a certificate covering `*.<domain>`.
 
 Each still gets its own OCI load balancer and `IngressClass` - the same `external`/`internal`
 split every app's `Ingress` already had - but both now live in one namespace
@@ -81,6 +91,26 @@ duplicates per gateway.
 A deployment that needs a third gateway (a partner-facing one, say) adds another map entry
 with its own `ingressClassName`/`certificateOcid`/`domain` - no new module, no new Helm
 release.
+
+## Certificates from cert-manager
+
+`certificateIssuer` names a cert-manager `ClusterIssuer`, as in `modules/k8s/azure-gateway`: each
+gateway gets a wildcard `Certificate` and NIC serves it in place of `certificateOcid`. Such a
+deployment needs no `oracle/pca` (`oracle/kms` `create_ca_key: false`, `oracle/dns`
+`create_certificate = false`), but the `cert-manager` and `external-secrets` modules.
+
+NIC imports the Secret into OCI Certificates, which wants a common name on the certificate and the
+server certificate apart from its chain. The common name is `*.<domain>` and may be 64 characters
+at most, so the domain 62. cert-manager puts an intermediate CA next to the server
+certificate in `tls.crt` and the root in `ca.crt`, and NIC then passes all of `tls.crt` as the server
+certificate. So an `ExternalSecret` copies the Secret into `<gateway>-lb-tls` with the whole chain in
+`tls.crt` and no `ca.crt`, the layout NIC splits itself, and the `Ingress` uses that copy. A renewed
+certificate reaches the load balancer within the copy's refresh interval.
+
+The issuer has to deliver its root in `ca.crt`, as a Vault or CA issuer does: OCI Certificates wants the chain up
+to the root, so an ACME issuer such as `letsencrypt` does not work here. OCI keeps the imported certificate under
+the name `oci-nic-<Secret UID>` and does not let its names change: after a change of `domain`, or an import that
+ended FAILED, delete the Secret `<gateway>-lb-tls` so the copy is made anew. NIC never deletes what it imported.
 
 ## A gateway exists only for a kind of zone that exists
 

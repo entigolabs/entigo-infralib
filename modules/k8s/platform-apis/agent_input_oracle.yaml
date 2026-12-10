@@ -19,9 +19,10 @@ platform-apis:
           address: "{{ .toutput.oke.kubernetes_service_ip }}"
       data:
         cidrs: "{{ .toptout.vpc.database_subnet_cidrs }}"
-      podCidrs: "{{ .toptout.vpc.pod_subnet_cidrs }}"
-      service:
-        cidrs: ""
+      # The guard on the service group, see agent_input.yaml. On Oracle the nodes and the pods
+      # are in separate subnets, so both are listed: in default mode the service subnet is the
+      # node subnet and the group is skipped, in spoke mode it is created.
+      podCidrs: "{{ .toptout.vpc.compute_subnets_cidr_blocks }},{{ .toptout.vpc.pod_subnet_cidrs }}"
     environmentConfig:
       oracleProvider: "{{ .tmodule.crossplane-oracle }}"
       secretStoreNamespace: not-used-on-oracle

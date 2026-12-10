@@ -28,44 +28,43 @@ output "private_subnets" {
 }
 
 # Singular alias of private_subnets[0], for the same reason public_subnet_id exists: a Helm
-# value needing exactly one subnet OCID as a plain string cannot index a list output. Used by
-# the internal IngressClass in modules/k8s/oci-native-ingress-controller.
+# value needing exactly one subnet OCID as a plain string cannot index a list output.
 output "private_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
-# The subnets per role, named as in modules/aws/vpc, so consumers can be wired by role. The
-# private subnets hold all three roles: the Kubernetes API endpoint and the internal load
-# balancer (control), a service load balancer (service) and the nodes (compute).
+# The subnets per role, named as in modules/aws/vpc. In default mode all three are the private
+# subnets; in spoke mode control and service are their own subnets and compute is the private
+# (node) subnets, with the pods in pod_subnets inside the same compute range.
 output "control_subnets" {
-  value = oci_core_subnet.private[*].id
+  value = local.spoke ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id
 }
 
 output "control_subnet_id" {
-  value = element(oci_core_subnet.private[*].id, 0)
+  value = element(local.spoke ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id, 0)
 }
 
-output "control_subnet_cidrs" {
-  value = oci_core_subnet.private[*].cidr_block
+output "control_subnets_cidr_blocks" {
+  value = local.spoke ? oci_core_subnet.control[*].cidr_block : oci_core_subnet.private[*].cidr_block
 }
 
 output "service_subnets" {
-  value = oci_core_subnet.private[*].id
+  value = local.spoke ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id
 }
 
 output "service_subnet_id" {
-  value = element(oci_core_subnet.private[*].id, 0)
+  value = element(local.spoke ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id, 0)
 }
 
-output "service_subnet_cidrs" {
-  value = oci_core_subnet.private[*].cidr_block
+output "service_subnets_cidr_blocks" {
+  value = local.spoke ? oci_core_subnet.service[*].cidr_block : oci_core_subnet.private[*].cidr_block
 }
 
 output "compute_subnets" {
   value = oci_core_subnet.private[*].id
 }
 
-output "compute_subnet_cidrs" {
+output "compute_subnets_cidr_blocks" {
   value = oci_core_subnet.private[*].cidr_block
 }
 
