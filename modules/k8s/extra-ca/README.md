@@ -22,8 +22,11 @@ listed namespace and mount it into every pod created there, each certificate as 
             - grafana
 ```
 
-- A pod gets the certificates when it is created: restart the pods that were already running, also after the
-  certificates have changed.
+- A pod gets the certificates when it is created. Deployments, StatefulSets and DaemonSets in the listed
+  namespaces are therefore restarted when the module is installed and when the certificates change: Kyverno sets
+  a checksum on their pod template, and its background controller gets the right to update these three kinds.
+  A pod that belongs to none of the three (a Job's pod, a pod created directly) is not restarted: do that by hand.
+  `restartWorkloads: false` turns this off.
 - Go programs trust them: Go reads every file in `/etc/ssl/certs`. Other programs don't. OpenSSL (curl, Python, Ruby)
   reads only the image's bundle and hash named files there, and Java, Node.js and Python `certifi` have bundles of
   their own: point them at a mounted file with their own setting (`SSL_CERT_FILE`, `curl --cacert`,

@@ -1,3 +1,4 @@
 certificates: {}
 namespaces: []
 mountPath: /etc/ssl/certs
+restartWorkloads: true
