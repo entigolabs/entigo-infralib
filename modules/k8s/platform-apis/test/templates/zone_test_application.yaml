@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-of-zones
+  namespace: {{ .Namespace }}
+spec:
+  destination:
+    server: https://kubernetes.default.svc
+  project: zone
+  source:
+    chart: platform-apis-test-zones
+    repoURL: ghcr.io/entigolabs
+    targetRevision: 'v0.2.114-rc.280.558.1'
+    helm:
+      releaseName: platform-apis-test-zones
+      values: |
+        targetRevision: 'v0.2.114-rc.280.558.1'
+        prefix: '{{ .Prefix }}'
+  syncPolicy: {}
