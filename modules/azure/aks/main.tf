@@ -396,9 +396,9 @@ resource "azurerm_role_assignment" "cluster_admin" {
 
 resource "azapi_resource_action" "jwt_authenticator_feature" {
   count       = length(var.cluster_identity_providers) > 0 ? 1 : 0
-  type        = "Microsoft.Features/providers/features@2021-07-01"
-  resource_id = "/subscriptions/${data.azurerm_client_config.this.subscription_id}/providers/Microsoft.Features/providers/Microsoft.ContainerService/features/JWTAuthenticatorPreview"
-  action      = "register"
+  type        = "Microsoft.Resources/subscriptions@2021-07-01"
+  resource_id = "/subscriptions/${data.azurerm_client_config.this.subscription_id}"
+  action      = "providers/Microsoft.Features/providers/Microsoft.ContainerService/features/JWTAuthenticatorPreview/register"
 }
 
 resource "azapi_resource_action" "jwt_authenticator_provider" {
