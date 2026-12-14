@@ -23,7 +23,9 @@ data "oci_core_vcn" "existing" {
 # A reserved range inside a subnet that already exists, typically one this module created before
 # the range was reserved, fails the plan: placing the module's subnets around it would replace
 # that subnet while nodes and pods still use it. A reserved range equal to an existing subnet,
-# such as the network team's own, is what reserving is for.
+# such as the network team's own, is what reserving is for. Nothing reads the result: the data
+# source exists for its postcondition.
+# tflint-ignore: terraform_unused_declarations
 data "oci_core_subnets" "existing" {
   count          = length(var.reserved_cidrs) > 0 ? 1 : 0
   compartment_id = local.network_compartment_id
