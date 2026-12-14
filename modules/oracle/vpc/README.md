@@ -25,12 +25,23 @@ subnet, so a network allowed to reach applications can also reach the platform t
 The `control` slice is a `/25` up to a `/19` VCN and a `/26` from a `/20`, as in
 `modules/aws/vpc`. The rest of the first eighth is left free. There is no `intra` subnet.
 
-Any role can be placed by hand instead, for example to keep clear of a subnet the network team
-holds in the same VCN: `private_subnets` (the nodes), `pod_subnets`, `public_subnets`,
-`database_subnets`, `control_subnets` and `service_subnets` each take a list of CIDRs, with
-matching `*_subnet_names`. A role left unset keeps its range from the table. The plan fails
-when a subnet lies outside the VCN or overlaps another of the module's subnets; subnets it does
-not manage, such as the network team's own, are checked only by OCI at apply.
+Ranges the network team already holds in the VCN go in `reserved_cidrs`, and the module places
+its subnets around them. It places the roles largest first, each on its range from the table
+when that is free, otherwise on the first free range of its size, aligned on that size, in the
+same half of the VCN. With nothing in the way, every role keeps its range from the table. In a
+`/20` with `10.65.31.0/24` reserved, the pods move to `10.65.24.0/22` and the nodes to
+`10.65.28.0/23`, so the pods keep their full size. A role with no free range left keeps its
+range, and the plan fails naming the reserved range it overlaps.
+
+Reserve ranges when the environment is built. A reserved range inside a subnet that already
+exists, such as one of the module's own, fails the plan: moving that subnet would replace it
+while nodes and pods still use it.
+
+Any role can also be placed by hand: `private_subnets` (the nodes), `pod_subnets`,
+`public_subnets`, `database_subnets`, `control_subnets` and `service_subnets` each take a list
+of CIDRs, with matching `*_subnet_names`. The roles left unset are placed around these too. The
+plan fails when a subnet lies outside the VCN or overlaps a reserved range or another of the
+module's subnets; other subnets in the VCN are checked only by OCI at apply.
 
 Size the pod subnet for the most nodes the cluster will ever run. Each node reserves 31 pod
 addresses, its `max_pods_per_node`, so a `/23` holds about 16 nodes, a `/22` about 32 and a
