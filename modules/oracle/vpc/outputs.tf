@@ -33,31 +33,32 @@ output "private_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
 }
 
-# The subnets per role, named as in modules/aws/vpc. In default mode all three are the private
-# subnets; in spoke mode control and service are their own subnets and compute is the private
-# (node) subnets, with the pods in pod_subnets inside the same compute range.
+# The subnets per role, named as in modules/aws/vpc. Control and service are their own subnets
+# where the module created them - in spoke mode, or when listed explicitly - and the private
+# subnets otherwise. Compute is always the private (node) subnets, with the pods in pod_subnets
+# inside the same compute range.
 output "control_subnets" {
-  value = local.spoke ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id
+  value = length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id
 }
 
 output "control_subnet_id" {
-  value = element(local.spoke ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id, 0)
+  value = element(length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id, 0)
 }
 
 output "control_subnets_cidr_blocks" {
-  value = local.spoke ? oci_core_subnet.control[*].cidr_block : oci_core_subnet.private[*].cidr_block
+  value = length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].cidr_block : oci_core_subnet.private[*].cidr_block
 }
 
 output "service_subnets" {
-  value = local.spoke ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id
+  value = length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id
 }
 
 output "service_subnet_id" {
-  value = element(local.spoke ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id, 0)
+  value = element(length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id, 0)
 }
 
 output "service_subnets_cidr_blocks" {
-  value = local.spoke ? oci_core_subnet.service[*].cidr_block : oci_core_subnet.private[*].cidr_block
+  value = length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].cidr_block : oci_core_subnet.private[*].cidr_block
 }
 
 output "compute_subnets" {

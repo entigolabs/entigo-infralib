@@ -77,6 +77,19 @@ variable "pod_subnets" {
   default  = null
 }
 
+# Spoke mode places these itself; listing them also works in default mode.
+variable "control_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
+variable "service_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
 variable "private_subnet_names" {
   type    = list(string)
   default = []
@@ -100,6 +113,18 @@ variable "intra_subnet_names" {
 }
 
 variable "pod_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "control_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "service_subnet_names" {
   type     = list(string)
   nullable = true
   default  = []
