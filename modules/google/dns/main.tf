@@ -106,7 +106,7 @@ resource "google_dns_record_set" "pub_cert_regional" {
 resource "google_dns_record_set" "int_cert" {
   count        = var.create_private ? 1 : 0
   name         = google_certificate_manager_dns_authorization.int_cert[0].dns_resource_record[0].name
-  managed_zone = "${local.int_zone}-cert"
+  managed_zone = google_dns_managed_zone.int_cert[0].name
   type         = google_certificate_manager_dns_authorization.int_cert[0].dns_resource_record[0].type
   ttl          = 300
   rrdatas      = [google_certificate_manager_dns_authorization.int_cert[0].dns_resource_record[0].data]
