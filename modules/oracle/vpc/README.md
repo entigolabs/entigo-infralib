@@ -28,7 +28,9 @@ The `control` slice is a `/25` up to a `/19` VCN and a `/26` from a `/20`, as in
 Any role can be placed by hand instead, for example to keep clear of a subnet the network team
 holds in the same VCN: `private_subnets` (the nodes), `pod_subnets`, `public_subnets`,
 `database_subnets`, `control_subnets` and `service_subnets` each take a list of CIDRs, with
-matching `*_subnet_names`. A role left unset keeps its range from the table.
+matching `*_subnet_names`. A role left unset keeps its range from the table. The plan fails
+when a subnet lies outside the VCN or overlaps another of the module's subnets; subnets it does
+not manage, such as the network team's own, are checked only by OCI at apply.
 
 Choose the mode when the environment is built. Changing it later moves every subnet to a new
 range, and the new ranges overlap the old ones while nodes, load balancers and the Kubernetes
