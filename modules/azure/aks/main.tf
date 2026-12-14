@@ -394,6 +394,21 @@ resource "azurerm_role_assignment" "cluster_admin" {
   }
 }
 
+resource "azapi_resource_action" "jwt_authenticator_feature" {
+  count       = length(var.cluster_identity_providers) > 0 ? 1 : 0
+  type        = "Microsoft.Features/providers/features@2021-07-01"
+  resource_id = "/subscriptions/${data.azurerm_client_config.this.subscription_id}/providers/Microsoft.Features/providers/Microsoft.ContainerService/features/JWTAuthenticatorPreview"
+  action      = "register"
+}
+
+resource "azapi_resource_action" "jwt_authenticator_provider" {
+  count       = length(var.cluster_identity_providers) > 0 ? 1 : 0
+  type        = "Microsoft.Resources/providers@2021-04-01"
+  resource_id = "/subscriptions/${data.azurerm_client_config.this.subscription_id}/providers/Microsoft.ContainerService"
+  action      = "register"
+  depends_on  = [azapi_resource_action.jwt_authenticator_feature]
+}
+
 # OIDC login (Zitadel) with the aws/eks cluster_identity_providers input. AKS structured authentication is preview
 # (subscription feature Microsoft.ContainerService/JWTAuthenticatorPreview) and every user and group must start with
 # aks:jwt:. Each authenticator updates the managed cluster, so after the node pools
@@ -403,6 +418,7 @@ resource "azapi_resource" "jwt_authenticator" {
   name                      = try(each.value.identity_provider_config_name, each.key)
   parent_id                 = module.aks.resource_id
   schema_validation_enabled = false
+  retry                     = { error_message_regex = ["JWTAuthenticatorPreview"] }
   body = {
     properties = merge(
       {
@@ -420,7 +436,7 @@ resource "azapi_resource" "jwt_authenticator" {
     )
   }
 
-  depends_on = [module.main, module.mon]
+  depends_on = [module.main, module.mon, azapi_resource_action.jwt_authenticator_provider]
 }
 
 resource "azurerm_log_analytics_workspace" "control_plane" {

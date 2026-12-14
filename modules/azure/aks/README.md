@@ -71,9 +71,9 @@ Azure CNI Overlay + Cilium, NAT gateway egress (vpc), Workload Identity + OIDC i
   for an issuer with a private certificate. Only without API Server VNet Integration (`api_server_vnet_integration_enabled:
   false`, a private link or public cluster): AKS can't reach the issuer from VNet-integrated clusters yet
   ([Azure/AKS#6037](https://github.com/Azure/AKS/issues/6037)), the plan refuses the combination. AKS structured
-  authentication is preview: register the feature first,
-  `az feature register --namespace Microsoft.ContainerService --name JWTAuthenticatorPreview`, then
-  `az provider register --namespace Microsoft.ContainerService`.
+  authentication is preview: the module registers the subscription feature
+  `Microsoft.ContainerService/JWTAuthenticatorPreview` and then the resource provider again. The
+  feature stays registered when the cluster is destroyed.
   ```
   cluster_identity_providers: |
     {
