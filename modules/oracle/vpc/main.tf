@@ -51,7 +51,7 @@ locals {
       bits    = tonumber(split("/", cidr)[1])
     }
   }
-  subnet_problems = {
+  subnet_conflicts = {
     for i, a in local.all_subnets : a => concat(
       [for j, b in local.all_subnets : "overlaps ${b}" if i != j && (
         floor(local.cidr_ranges[a].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[b].bits))) ==
@@ -63,7 +63,7 @@ locals {
       )]) ? [] : ["is outside the VCN (${join(", ", local.vcn_cidrs)})"]
     )...
   }
-  subnet_errors = { for cidr, problems in local.subnet_problems : cidr => join(" and ", distinct(flatten(problems))) }
+  subnet_errors = { for cidr, conflicts in local.subnet_conflicts : cidr => join(" and ", distinct(flatten(conflicts))) }
 
   services_cidr = data.oci_core_services.all.services[0].cidr_block
 
