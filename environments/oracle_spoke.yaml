@@ -2,6 +2,12 @@
 # spoke subnet mode (modules/oracle/vpc/test/oracle_spoke.yaml). Shares the
 # compartment with oracle_biz and oracle_pri; nothing else is deployed under
 # this prefix.
+#
+# NOTE: this environment's agent has no Customer Secret Key of its own. OCI
+# allows two per user and oracle_biz and oracle_pri hold the CI user's two, so
+# its vault, spoke-eu-frankfurt-2, holds a copy of oracle_pri's key, put there
+# by hand as the oracle-customer-secret-key secret. When oracle_pri's key is
+# replaced, copy it here again, or the state backend rejects the old one.
 steps:
   - name: net
     type: terraform
