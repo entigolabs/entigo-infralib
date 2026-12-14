@@ -21,8 +21,9 @@ Azure CNI Overlay + Cilium, NAT gateway egress (vpc), Workload Identity + OIDC i
   rotates the pool (azurerm `temporary_name_for_rotation`): a temporary pool `<name>tmp` with the new settings is
   created, the old pool is deleted (AKS evicts its pods respecting PodDisruptionBudgets), the pool is recreated and the
   temporary one deleted, so pods move twice and the pool briefly needs twice its nodes. Switching spot deletes and
-  recreates the pool. `tools` is the cluster's default system pool: AKS rejects those changes on it,
-  they need a manual system pool swap (or a new cluster).
+  recreates the pool. `tools` is the cluster's default system pool: a VM size change is applied in place (AKS replaces
+  the nodes one by one), AKS rejects the other changes on it, they need a manual swap, see
+  [Changing the tools pool](#changing-the-tools-pool).
 * Pools are spread over every zone where their VM size is available in the region for the subscription (read from the
   Compute SKU list, zones restricted for the subscription are left out), `availability_zones` overrides it (`[]` = no
   zones). A VM size that isn't available in the region fails the plan.
@@ -105,6 +106,36 @@ Azure CNI Overlay + Cilium, NAT gateway egress (vpc), Workload Identity + OIDC i
   encrypted with Microsoft managed keys (customer managed keys need a dedicated Log Analytics cluster).
 * Egress uses the vpc NAT gateway (`outbound_type: userAssignedNATGateway`): a vpc without NAT gateway fails at cluster
   creation.
+
+### Changing the tools pool ###
+The disk size or type, zones, max pods and subnet of `tools` can't be changed by the module: the apply fails with e.g.
+`OSDiskSizeGB is immutable. Provided value is 128, Please use current value 64`
+([upstream issue](https://github.com/Azure/terraform-azurerm-avm-res-containerservice-managedcluster/issues/177)).
+Swap the pool by hand through a temporary system pool, then change the input. The tools pods move twice and the pool
+briefly needs twice its nodes; run no agent while it lasts.
+
+1. Read the pool's settings into `POOL` as options:
+   ```
+   POOL=($(az aks nodepool show -g <resource group> --cluster-name <prefix> -n tools -o json | jq -r '[
+     "--mode", .mode, "--node-vm-size", .vmSize, "--node-osdisk-size", .osDiskSizeGb, "--node-osdisk-type", .osDiskType,
+     "--os-sku", .osSku, (if (.availabilityZones | length) > 0 then "--zones", .availabilityZones[] else empty end),
+     "--max-pods", .maxPods, "--enable-cluster-autoscaler", "--min-count", .minCount, "--max-count", .maxCount,
+     "--node-count", .minCount, "--max-surge", .upgradeSettings.maxSurge, "--vnet-subnet-id", .vnetSubnetId,
+     "--node-taints", (.nodeTaints | join(",")), "--labels", (.nodeLabels | to_entries[] | "\(.key)=\(.value)"),
+     "--tags", (.tags | to_entries[] | "\(.key)=\(.value)")] | join(" ")'))
+   echo "${POOL[@]}"
+   ```
+2. Swap, one command at a time, with the new value after the pool's options (the last one wins); after each delete
+   wait until no pod is pending:
+   ```
+   az aks nodepool add    -g <resource group> --cluster-name <prefix> -n toolstmp "${POOL[@]}"
+   az aks nodepool delete -g <resource group> --cluster-name <prefix> -n tools
+   az aks nodepool add    -g <resource group> --cluster-name <prefix> -n tools "${POOL[@]}" --node-osdisk-size 128
+   az aks nodepool delete -g <resource group> --cluster-name <prefix> -n toolstmp
+   ```
+   If a delete is held up by a PodDisruptionBudget that allows no disruption (`kubectl get pdb -A`), add `--ignore-pdb`.
+3. Set the input (`aks_tools_volume_size: 128`) and run the agent: the plan shows no changes or an in-place update of
+   the pool, which AKS now accepts. Not earlier, the apply fails until the pool has the new value.
 
 ### Example code ###
 ```

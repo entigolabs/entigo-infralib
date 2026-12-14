@@ -47,4 +47,44 @@ spec:
               }) : []
             }
           }
+{{- if .Values.restartWorkloads }}
+---
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: {{ .Release.Name }}-restart
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  failurePolicy: Ignore
+  evaluation:
+    mutateExisting:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            {{- toYaml .Values.namespaces | nindent 12 }}
+    resourceRules:
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              template: Object.spec.template{
+                metadata: Object.spec.template.metadata{
+                  annotations: {"{{ .Release.Name }}/checksum": {{ printf "%s%s" (toYaml .Values.certificates) .Values.mountPath | sha256sum | quote }}}
+                }
+              }
+            }
+          }
+{{- end }}
 {{- end }}

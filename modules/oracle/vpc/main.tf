@@ -32,12 +32,38 @@ locals {
 
   private_subnets = var.private_subnets == null ? [cidrsubnet(local.workload_range, 2, 0)] : var.private_subnets
   pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.workload_range, 1, 1)] : var.pod_subnets
-  control_subnets = local.spoke ? [local.control_range] : []
-  service_subnets = local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []
+  control_subnets = var.control_subnets == null ? (local.spoke ? [local.control_range] : []) : var.control_subnets
+  service_subnets = var.service_subnets == null ? (local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []) : var.service_subnets
 
   public_subnets   = var.public_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 1) : cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
   intra_subnets    = var.intra_subnets == null ? (local.spoke ? [] : [cidrsubnet(local.second_half, 2, 1)]) : var.intra_subnets
   database_subnets = var.database_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 3) : cidrsubnet(local.second_half, 2, 2)] : var.database_subnets
+
+  # Every subnet has to lie inside the VCN and clear of the module's other subnets, which OCI
+  # would otherwise reject only at apply, halfway through. Terraform has no cidrcontains, so
+  # each range becomes a 32-bit address and a prefix length: two ranges overlap when their
+  # addresses agree on the shorter of the two prefixes.
+  vcn_cidrs   = local.create_vcn ? [var.vpc_cidr] : data.oci_core_vcn.existing[0].cidr_blocks
+  all_subnets = concat(local.public_subnets, local.private_subnets, local.control_subnets, local.service_subnets, local.pod_subnets, local.intra_subnets, local.database_subnets)
+  cidr_ranges = {
+    for cidr in distinct(concat(local.vcn_cidrs, local.all_subnets)) : cidr => {
+      address = sum([for i, octet in split(".", split("/", cidr)[0]) : tonumber(octet) * pow(256, 3 - i)])
+      bits    = tonumber(split("/", cidr)[1])
+    }
+  }
+  subnet_conflicts = {
+    for i, a in local.all_subnets : a => concat(
+      [for j, b in local.all_subnets : "overlaps ${b}" if i != j && (
+        floor(local.cidr_ranges[a].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[b].bits))) ==
+        floor(local.cidr_ranges[b].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[b].bits)))
+      )],
+      anytrue([for vcn in local.vcn_cidrs : local.cidr_ranges[a].bits >= local.cidr_ranges[vcn].bits && (
+        floor(local.cidr_ranges[a].address / pow(2, 32 - local.cidr_ranges[vcn].bits)) ==
+        floor(local.cidr_ranges[vcn].address / pow(2, 32 - local.cidr_ranges[vcn].bits))
+      )]) ? [] : ["is outside the VCN (${join(", ", local.vcn_cidrs)})"]
+    )...
+  }
+  subnet_errors = { for cidr, conflicts in local.subnet_conflicts : cidr => join(" and ", distinct(flatten(conflicts))) }
 
   services_cidr = data.oci_core_services.all.services[0].cidr_block
 
@@ -190,6 +216,13 @@ resource "oci_core_subnet" "public" {
   display_name               = try(var.public_subnet_names[count.index], "${var.prefix}-public-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.public[0].id : null
   prohibit_public_ip_on_vnic = !local.public_subnets_allow_public_ip
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.public_subnets[count.index]] == ""
+      error_message = "Subnet ${local.public_subnets[count.index]} ${local.subnet_errors[local.public_subnets[count.index]]}."
+    }
+  }
 }
 
 resource "oci_core_subnet" "private" {
@@ -200,28 +233,50 @@ resource "oci_core_subnet" "private" {
   display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-${local.spoke ? "compute" : "private"}-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.private_subnets[count.index]] == ""
+      error_message = "Subnet ${local.private_subnets[count.index]} ${local.subnet_errors[local.private_subnets[count.index]]}."
+    }
+  }
 }
 
-# Spoke mode only: the internal load balancer and the Kubernetes API endpoint.
+# Spoke mode, or listed in control_subnets: the internal load balancer and the Kubernetes API
+# endpoint.
 resource "oci_core_subnet" "control" {
   count                      = length(local.control_subnets)
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.control_subnets[count.index]
-  display_name               = "${var.prefix}-control-${count.index}"
+  display_name               = try(var.control_subnet_names[count.index], "${var.prefix}-control-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.control_subnets[count.index]] == ""
+      error_message = "Subnet ${local.control_subnets[count.index]} ${local.subnet_errors[local.control_subnets[count.index]]}."
+    }
+  }
 }
 
-# Spoke mode only: the service load balancer.
+# Spoke mode, or listed in service_subnets: the service load balancer.
 resource "oci_core_subnet" "service" {
   count                      = length(local.service_subnets)
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.service_subnets[count.index]
-  display_name               = "${var.prefix}-service-${count.index}"
+  display_name               = try(var.service_subnet_names[count.index], "${var.prefix}-service-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.service_subnets[count.index]] == ""
+      error_message = "Subnet ${local.service_subnets[count.index]} ${local.subnet_errors[local.service_subnets[count.index]]}."
+    }
+  }
 }
 
 # Pods under OKE's VCN-native CNI. Shares the private tier's route table so pods reach OCI
@@ -235,6 +290,13 @@ resource "oci_core_subnet" "pod" {
   display_name               = try(var.pod_subnet_names[count.index], "${var.prefix}-pod-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.pod_subnets[count.index]] == ""
+      error_message = "Subnet ${local.pod_subnets[count.index]} ${local.subnet_errors[local.pod_subnets[count.index]]}."
+    }
+  }
 }
 
 resource "oci_core_subnet" "intra" {
@@ -245,6 +307,13 @@ resource "oci_core_subnet" "intra" {
   display_name               = try(var.intra_subnet_names[count.index], "${var.prefix}-intra-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.intra_subnets[count.index]] == ""
+      error_message = "Subnet ${local.intra_subnets[count.index]} ${local.subnet_errors[local.intra_subnets[count.index]]}."
+    }
+  }
 }
 
 resource "oci_core_subnet" "database" {
@@ -255,4 +324,11 @@ resource "oci_core_subnet" "database" {
   display_name               = try(var.database_subnet_names[count.index], "${var.prefix}-database-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
   prohibit_public_ip_on_vnic = true
+
+  lifecycle {
+    precondition {
+      condition     = local.subnet_errors[local.database_subnets[count.index]] == ""
+      error_message = "Subnet ${local.database_subnets[count.index]} ${local.subnet_errors[local.database_subnets[count.index]]}."
+    }
+  }
 }

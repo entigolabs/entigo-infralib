@@ -271,7 +271,7 @@ setup_ca_certificates() {
   then
     echo "Additional CA certificates found, running update-ca-certificates"
     cp ca-certificates/*.crt /usr/local/share/ca-certificates/
-    sudo update-ca-certificates
+    sudo update-ca-certificates || export SSL_CERT_DIR="$(pwd)/ca-certificates:/etc/ssl/certs"
   fi
 }
 
