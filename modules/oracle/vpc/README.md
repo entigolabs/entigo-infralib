@@ -32,6 +32,11 @@ matching `*_subnet_names`. A role left unset keeps its range from the table. The
 when a subnet lies outside the VCN or overlaps another of the module's subnets; subnets it does
 not manage, such as the network team's own, are checked only by OCI at apply.
 
+Size the pod subnet for the most nodes the cluster will ever run. Each node reserves 31 pod
+addresses, its `max_pods_per_node`, so a `/23` holds about 16 nodes, a `/22` about 32 and a
+`/19` about 260. EU Sovereign Cloud does not offer adding a second IPv4 range to a subnet, so
+a pod subnet that runs out there cannot grow that way.
+
 Choose the mode when the environment is built. Changing it later moves every subnet to a new
 range, and the new ranges overlap the old ones while nodes, load balancers and the Kubernetes
 API endpoint still use them, so the change needs the network and cluster rebuilt.
