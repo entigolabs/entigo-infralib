@@ -29,8 +29,8 @@ Ranges the network team already holds in the VCN go in `reserved_cidrs`, and the
 its subnets around them. It places the roles largest first, each on its range from the table
 when that is free, otherwise on the first free range of its size, aligned on that size, in the
 same half of the VCN. With nothing in the way, every role keeps its range from the table. In a
-`/20` with `10.65.31.0/24` reserved, the pods move to `10.65.24.0/22` and the nodes to
-`10.65.28.0/23`, so the pods keep their full size. A role with no free range left keeps its
+`/20` with `10.0.15.0/24` reserved, the pods move to `10.0.8.0/22` and the nodes to
+`10.0.12.0/23`, so the pods keep their full size. A role with no free range left keeps its
 range, and the plan fails naming the reserved range it overlaps.
 
 Reserve ranges when the environment is built. A reserved range inside a subnet that already
