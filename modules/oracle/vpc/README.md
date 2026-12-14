@@ -34,8 +34,8 @@ same half of the VCN. With nothing in the way, every role keeps its range from t
 range, and the plan fails naming the reserved range it overlaps.
 
 Reserve ranges when the environment is built. A reserved range inside a subnet that already
-exists, such as one of the module's own, fails the plan: moving that subnet would replace it
-while nodes and pods still use it.
+exists, such as one of the module's own, fails the plan: placing the subnets around it would
+move that subnet to another range while nodes and pods still use it.
 
 Any role can also be placed by hand: `private_subnets` (the nodes), `pod_subnets`,
 `public_subnets`, `database_subnets`, `control_subnets` and `service_subnets` each take a list

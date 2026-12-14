@@ -21,8 +21,8 @@ data "oci_core_vcn" "existing" {
 }
 
 # A reserved range inside a subnet that already exists, typically one this module created before
-# the range was reserved, fails the plan: placing the module's subnets around it would replace
-# that subnet while nodes and pods still use it. A reserved range equal to an existing subnet,
+# the range was reserved, fails the plan: placing the module's subnets around it would move
+# that subnet to another range while nodes and pods still use it. A reserved range equal to an existing subnet,
 # such as the network team's own, is what reserving is for. Nothing reads the result: the data
 # source exists for its postcondition.
 # tflint-ignore: terraform_unused_declarations
