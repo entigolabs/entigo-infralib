@@ -32,8 +32,8 @@ locals {
 
   private_subnets = var.private_subnets == null ? [cidrsubnet(local.workload_range, 2, 0)] : var.private_subnets
   pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.workload_range, 1, 1)] : var.pod_subnets
-  control_subnets = local.spoke ? [local.control_range] : []
-  service_subnets = local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []
+  control_subnets = var.control_subnets == null ? (local.spoke ? [local.control_range] : []) : var.control_subnets
+  service_subnets = var.service_subnets == null ? (local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []) : var.service_subnets
 
   public_subnets   = var.public_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 1) : cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
   intra_subnets    = var.intra_subnets == null ? (local.spoke ? [] : [cidrsubnet(local.second_half, 2, 1)]) : var.intra_subnets
@@ -202,24 +202,25 @@ resource "oci_core_subnet" "private" {
   prohibit_public_ip_on_vnic = true
 }
 
-# Spoke mode only: the internal load balancer and the Kubernetes API endpoint.
+# Spoke mode, or listed in control_subnets: the internal load balancer and the Kubernetes API
+# endpoint.
 resource "oci_core_subnet" "control" {
   count                      = length(local.control_subnets)
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.control_subnets[count.index]
-  display_name               = "${var.prefix}-control-${count.index}"
+  display_name               = try(var.control_subnet_names[count.index], "${var.prefix}-control-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 }
 
-# Spoke mode only: the service load balancer.
+# Spoke mode, or listed in service_subnets: the service load balancer.
 resource "oci_core_subnet" "service" {
   count                      = length(local.service_subnets)
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
   cidr_block                 = local.service_subnets[count.index]
-  display_name               = "${var.prefix}-service-${count.index}"
+  display_name               = try(var.service_subnet_names[count.index], "${var.prefix}-service-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 }
