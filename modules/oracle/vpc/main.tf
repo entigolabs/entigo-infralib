@@ -209,35 +209,37 @@ resource "oci_core_route_table" "internal" {
 }
 
 resource "oci_core_subnet" "public" {
-  count                      = length(local.public_subnets)
+  count                      = length(local.public_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.public_subnets[count.index]
-  display_name               = try(var.public_subnet_names[count.index], "${var.prefix}-public-${count.index}")
+  cidr_block                 = local.public_subnets[0]
+  ipv4cidr_blocks            = local.public_subnets
+  display_name               = try(var.public_subnet_names[0], "${var.prefix}-public-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.public[0].id : null
   prohibit_public_ip_on_vnic = !local.public_subnets_allow_public_ip
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.public_subnets[count.index]] == ""
-      error_message = "Subnet ${local.public_subnets[count.index]} ${local.subnet_errors[local.public_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.public_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.public_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
 
 resource "oci_core_subnet" "private" {
-  count                      = length(local.private_subnets)
+  count                      = length(local.private_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.private_subnets[count.index]
-  display_name               = try(var.private_subnet_names[count.index], "${var.prefix}-${local.spoke ? "compute" : "private"}-${count.index}")
+  cidr_block                 = local.private_subnets[0]
+  ipv4cidr_blocks            = local.private_subnets
+  display_name               = try(var.private_subnet_names[0], "${var.prefix}-${local.spoke ? "compute" : "private"}-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.private_subnets[count.index]] == ""
-      error_message = "Subnet ${local.private_subnets[count.index]} ${local.subnet_errors[local.private_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.private_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.private_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
@@ -245,36 +247,38 @@ resource "oci_core_subnet" "private" {
 # Spoke mode, or listed in control_subnets: the internal load balancer and the Kubernetes API
 # endpoint.
 resource "oci_core_subnet" "control" {
-  count                      = length(local.control_subnets)
+  count                      = length(local.control_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.control_subnets[count.index]
-  display_name               = try(var.control_subnet_names[count.index], "${var.prefix}-control-${count.index}")
+  cidr_block                 = local.control_subnets[0]
+  ipv4cidr_blocks            = local.control_subnets
+  display_name               = try(var.control_subnet_names[0], "${var.prefix}-control-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.control_subnets[count.index]] == ""
-      error_message = "Subnet ${local.control_subnets[count.index]} ${local.subnet_errors[local.control_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.control_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.control_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
 
 # Spoke mode, or listed in service_subnets: the service load balancer.
 resource "oci_core_subnet" "service" {
-  count                      = length(local.service_subnets)
+  count                      = length(local.service_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.service_subnets[count.index]
-  display_name               = try(var.service_subnet_names[count.index], "${var.prefix}-service-${count.index}")
+  cidr_block                 = local.service_subnets[0]
+  ipv4cidr_blocks            = local.service_subnets
+  display_name               = try(var.service_subnet_names[0], "${var.prefix}-service-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.service_subnets[count.index]] == ""
-      error_message = "Subnet ${local.service_subnets[count.index]} ${local.subnet_errors[local.service_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.service_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.service_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
@@ -283,52 +287,55 @@ resource "oci_core_subnet" "service" {
 # services through the service gateway and the internet through NAT. No availability_domain
 # is set, which is what makes it regional - OKE requires that of a pod subnet.
 resource "oci_core_subnet" "pod" {
-  count                      = length(local.pod_subnets)
+  count                      = length(local.pod_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.pod_subnets[count.index]
-  display_name               = try(var.pod_subnet_names[count.index], "${var.prefix}-pod-${count.index}")
+  cidr_block                 = local.pod_subnets[0]
+  ipv4cidr_blocks            = local.pod_subnets
+  display_name               = try(var.pod_subnet_names[0], "${var.prefix}-pod-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.private[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.pod_subnets[count.index]] == ""
-      error_message = "Subnet ${local.pod_subnets[count.index]} ${local.subnet_errors[local.pod_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.pod_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.pod_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
 
 resource "oci_core_subnet" "intra" {
-  count                      = length(local.intra_subnets)
+  count                      = length(local.intra_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.intra_subnets[count.index]
-  display_name               = try(var.intra_subnet_names[count.index], "${var.prefix}-intra-${count.index}")
+  cidr_block                 = local.intra_subnets[0]
+  ipv4cidr_blocks            = local.intra_subnets
+  display_name               = try(var.intra_subnet_names[0], "${var.prefix}-intra-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.intra_subnets[count.index]] == ""
-      error_message = "Subnet ${local.intra_subnets[count.index]} ${local.subnet_errors[local.intra_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.intra_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.intra_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }
 
 resource "oci_core_subnet" "database" {
-  count                      = length(local.database_subnets)
+  count                      = length(local.database_subnets) > 0 ? 1 : 0
   compartment_id             = local.network_compartment_id
   vcn_id                     = local.vcn_id
-  cidr_block                 = local.database_subnets[count.index]
-  display_name               = try(var.database_subnet_names[count.index], "${var.prefix}-database-${count.index}")
+  cidr_block                 = local.database_subnets[0]
+  ipv4cidr_blocks            = local.database_subnets
+  display_name               = try(var.database_subnet_names[0], "${var.prefix}-database-${count.index}")
   route_table_id             = local.create_route_tables ? oci_core_route_table.internal[0].id : null
   prohibit_public_ip_on_vnic = true
 
   lifecycle {
     precondition {
-      condition     = local.subnet_errors[local.database_subnets[count.index]] == ""
-      error_message = "Subnet ${local.database_subnets[count.index]} ${local.subnet_errors[local.database_subnets[count.index]]}."
+      condition     = alltrue([for cidr in local.database_subnets : local.subnet_errors[cidr] == ""])
+      error_message = join(" ", [for cidr in local.database_subnets : "Range ${cidr} ${local.subnet_errors[cidr]}." if local.subnet_errors[cidr] != ""])
     }
   }
 }

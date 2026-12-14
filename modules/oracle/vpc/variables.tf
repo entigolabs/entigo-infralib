@@ -45,6 +45,10 @@ variable "dns_label" {
   default  = null
 }
 
+# Each role below is one subnet, and its list holds that subnet's IPv4 ranges: the first is its
+# main range and the rest are added to the same subnet, up to OCI's 16, so a role can grow into
+# ranges that are not next to it. Null takes one range from the split of vpc_cidr. Of each
+# *_subnet_names list only the first name is used.
 variable "private_subnets" {
   type     = list(string)
   nullable = true

@@ -46,7 +46,7 @@ output "control_subnet_id" {
 }
 
 output "control_subnets_cidr_blocks" {
-  value = length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].cidr_block : oci_core_subnet.private[*].cidr_block
+  value = length(oci_core_subnet.control) > 0 ? local.control_subnets : local.private_subnets
 }
 
 output "service_subnets" {
@@ -58,7 +58,7 @@ output "service_subnet_id" {
 }
 
 output "service_subnets_cidr_blocks" {
-  value = length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].cidr_block : oci_core_subnet.private[*].cidr_block
+  value = length(oci_core_subnet.service) > 0 ? local.service_subnets : local.private_subnets
 }
 
 output "compute_subnets" {
@@ -66,7 +66,7 @@ output "compute_subnets" {
 }
 
 output "compute_subnets_cidr_blocks" {
-  value = oci_core_subnet.private[*].cidr_block
+  value = local.private_subnets
 }
 
 output "pod_subnets" {
@@ -74,7 +74,7 @@ output "pod_subnets" {
 }
 
 output "pod_subnet_cidrs" {
-  value = oci_core_subnet.pod[*].cidr_block
+  value = local.pod_subnets
 }
 
 output "intra_subnets" {
@@ -86,19 +86,19 @@ output "database_subnets" {
 }
 
 output "public_subnet_cidrs" {
-  value = oci_core_subnet.public[*].cidr_block
+  value = local.public_subnets
 }
 
 output "private_subnet_cidrs" {
-  value = oci_core_subnet.private[*].cidr_block
+  value = local.private_subnets
 }
 
 output "intra_subnet_cidrs" {
-  value = oci_core_subnet.intra[*].cidr_block
+  value = local.intra_subnets
 }
 
 output "database_subnet_cidrs" {
-  value = oci_core_subnet.database[*].cidr_block
+  value = local.database_subnets
 }
 
 output "internet_gateway_id" {
