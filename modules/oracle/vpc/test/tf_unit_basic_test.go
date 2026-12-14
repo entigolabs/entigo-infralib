@@ -21,7 +21,6 @@ const (
 	services = "service gateway"
 )
 
-// A tier is one subnet; cidrs are its IPv4 ranges, the first being its main one.
 type tier struct {
 	name   string
 	cidrs  []string
@@ -36,12 +35,11 @@ func TestVpc(t *testing.T) {
 	})
 }
 
-// oracle_biz.yaml lists every tier but intra and pod, which take the module's defaults, and gives
-// the private subnet a second range that is not next to its first.
+// oracle_biz.yaml lists every tier but intra and pod, which take the module's defaults.
 func testVpcBiz(t *testing.T, e *env.Environment) {
 	testVpc(t, e, "10.201.0.0/16", []tier{
 		{name: "public", cidrs: []string{"10.201.0.0/20"}, public: true, routes: []string{internet}},
-		{name: "private", cidrs: []string{"10.201.16.0/20", "10.201.128.0/20"}, routes: []string{nat, services}},
+		{name: "private", cidrs: []string{"10.201.16.0/20", "10.201.32.0/20"}, routes: []string{nat, services}},
 		{name: "pod", cidrs: []string{"10.201.64.0/18"}, routes: []string{nat, services}},
 		{name: "intra", cidrs: []string{"10.201.160.0/19"}, routes: []string{services}},
 		{name: "database", cidrs: []string{"10.201.48.0/22"}, routes: []string{services}},
@@ -88,25 +86,26 @@ func testVpc(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
 
 	for _, tier := range tiers {
 		subnetIds := outputs.StringList(t, "vpc__"+tier.name+"_subnets")
-		require.Len(t, subnetIds, 1, "Wrong number of %s subnets", tier.name)
+		require.Len(t, subnetIds, len(tier.cidrs), "Wrong number of %s subnets", tier.name)
 		assert.Equal(t, tier.cidrs, outputs.StringList(t, "vpc__"+tier.name+"_subnet_cidrs"), "Wrong %s_subnet_cidrs returned", tier.name)
 
-		response, err := client.GetSubnet(context.Background(), core.GetSubnetRequest{SubnetId: &subnetIds[0]})
-		require.NoError(t, err, "Failed to get %s subnet", tier.name)
-		subnet := response.Subnet
-		assert.Equal(t, fmt.Sprintf("%s-%s-0", modulePrefix, tier.name), *subnet.DisplayName, "Wrong name for %s subnet", tier.name)
-		assert.Equal(t, vpcId, *subnet.VcnId, "%s subnet is not in the VCN", tier.name)
-		assert.Equal(t, tier.cidrs[0], *subnet.CidrBlock, "Wrong main CIDR for %s subnet", tier.name)
-		assert.ElementsMatch(t, tier.cidrs, subnet.Ipv4CidrBlocks, "Wrong CIDRs for %s subnet", tier.name)
-		assert.Equal(t, !tier.public, *subnet.ProhibitPublicIpOnVnic, "Wrong public IP setting for %s subnet", tier.name)
-		assert.ElementsMatch(t, tier.routes, routeTargets(t, client, *subnet.RouteTableId, gateways), "Wrong routes for %s subnet", tier.name)
-		// OKE requires a regional pod subnet.
-		if tier.name == "pod" {
-			assert.Nil(t, subnet.AvailabilityDomain, "Pod subnet is not regional")
+		for i, subnetId := range subnetIds {
+			response, err := client.GetSubnet(context.Background(), core.GetSubnetRequest{SubnetId: &subnetId})
+			require.NoError(t, err, "Failed to get %s subnet %d", tier.name, i)
+			subnet := response.Subnet
+			assert.Equal(t, fmt.Sprintf("%s-%s-%d", modulePrefix, tier.name, i), *subnet.DisplayName, "Wrong name for %s subnet %d", tier.name, i)
+			assert.Equal(t, vpcId, *subnet.VcnId, "%s subnet %d is not in the VCN", tier.name, i)
+			assert.Equal(t, tier.cidrs[i], *subnet.CidrBlock, "Wrong CIDR for %s subnet %d", tier.name, i)
+			assert.Equal(t, !tier.public, *subnet.ProhibitPublicIpOnVnic, "Wrong public IP setting for %s subnet %d", tier.name, i)
+			assert.ElementsMatch(t, tier.routes, routeTargets(t, client, *subnet.RouteTableId, gateways), "Wrong routes for %s subnet %d", tier.name, i)
+			// OKE requires a regional pod subnet.
+			if tier.name == "pod" {
+				assert.Nil(t, subnet.AvailabilityDomain, "Pod subnet %d is not regional", i)
+			}
 		}
 	}
 
-	// The singular aliases name the subnet of their tier.
+	// The singular aliases name the first subnet of their tier.
 	assert.Equal(t, outputs.StringList(t, "vpc__public_subnets")[0], outputs.String(t, "vpc__public_subnet_id"), "public_subnet_id is not the first public subnet")
 	assert.Equal(t, outputs.StringList(t, "vpc__private_subnets")[0], outputs.String(t, "vpc__private_subnet_id"), "private_subnet_id is not the first private subnet")
 }
