@@ -1,0 +1,52 @@
+{{- if .Values.global.createNamespacedObservers }}
+{{- $azure := .Values.global.azure }}
+{{- /* An Azure resource's external name is its own name; its resource group and, for a subnet,
+its virtual network go in forProvider. Both come from the ARM ID the modules output:
+/subscriptions/<id>/resourceGroups/<group>/providers/<namespace>/<type>/<name>[/subnets/<name>] */}}
+{{- if $azure.clusterId }}
+{{- $parts := splitList "/" $azure.clusterId }}
+---
+apiVersion: containerservice.azure.m.upbound.io/v1beta1
+kind: KubernetesCluster
+metadata:
+  name: aks
+  annotations:
+    crossplane.io/external-name: {{ last $parts }}
+    argocd.argoproj.io/sync-wave: "20"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    resourceGroupName: {{ index $parts 4 }}
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: {{ $.Release.Name }}
+{{- end }}
+{{- range $type, $ids := $azure.subnets }}
+{{- range $i, $id := splitList "," (trim $ids) }}
+{{- $id = trimAll "\"[] " $id }}
+{{- if $id }}
+{{- $parts := splitList "/" $id }}
+---
+apiVersion: network.azure.m.upbound.io/v1beta1
+kind: Subnet
+metadata:
+  name: {{ $type }}-{{ $i }}
+  labels:
+    subnet-type: {{ $type }}
+  annotations:
+    crossplane.io/external-name: {{ last $parts }}
+    argocd.argoproj.io/sync-wave: "20"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    resourceGroupName: {{ index $parts 4 }}
+    virtualNetworkName: {{ index $parts 8 }}
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: {{ $.Release.Name }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -9,6 +9,14 @@ mirrored with `pullpush.sh`). Providers use the workload identity of modules/azu
 Namespaced managed resources only (`*.azure.m.upbound.io`) with
 `providerConfigRef: {kind: ClusterProviderConfig, name: crossplane-azure}`; there is no cluster-scoped `ProviderConfig`.
 
+### Observers ###
+
+`global.createNamespacedObservers: true` creates observe-only resources (`managementPolicies: ["Observe"]`) in the
+module's namespace for the platform-apis functions to read: the AKS cluster as `KubernetesCluster` `aks`, and each
+subnet in `global.azure.subnets` as `Subnet` `<type>-<index>`, labelled `subnet-type: <type>`. They are filled from
+the `azure/aks` and `azure/vpc` outputs (`agent_input_azure.yaml`), and the providers in `global.observerProviders`
+are installed with them. An observer reads the resource and never changes or deletes it.
+
 ### WorkloadIdentity ###
 
 `iam.entigo.com/v1alpha1` WorkloadIdentity (the API shared by all clouds; Azure uses `azurePermissions`) comes from the

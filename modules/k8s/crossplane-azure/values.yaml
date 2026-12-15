@@ -10,13 +10,17 @@ global:
     oidcIssuerUrl: ""
     identityPrefix: ""
     nodeResourceGroupName: ""
+    # ARM IDs the namespaced observers observe: the AKS cluster, and the subnets by type, each a
+    # comma-separated list of IDs. Empty skips them.
+    clusterId: ""
+    subnets: {}
 
   deploymentRuntimeConfig:
     args:
       - --enable-management-policies
 
   extraProviders: []
-  observerProviders: []
+  observerProviders: ["containerservice", "network"]
   requiredProviders: ["managedidentity", "authorization", "storage"]
   createObservers: false
   createNamespacedObservers: false
