@@ -31,18 +31,6 @@ of CIDRs, with matching `*_subnet_names`. A role left unset keeps its range from
 plan fails when a subnet lies outside the VCN or overlaps another of the module's subnets or a
 range in `reserved_cidrs`; other subnets in the VCN are checked only by OCI at apply.
 
-List the ranges the network team already holds in the VCN in `reserved_cidrs`, and move the
-roles that overlap them by hand. In a spoke-mode `/20` with its last `/24` reserved, the pods
-and nodes swap places in the second half, so the pods keep their `/22`:
-
-```yaml
-subnet_split_mode: spoke
-vpc_cidr: 10.0.0.0/20
-reserved_cidrs: ["10.0.15.0/24"]
-pod_subnets: ["10.0.8.0/22"]
-private_subnets: ["10.0.12.0/23"]
-```
-
 Size the pod subnet for the most nodes the cluster will ever run. Each node reserves 31 pod
 addresses, its `max_pods_per_node`, so a `/23` holds about 16 nodes, a `/22` about 32 and a
 `/19` about 260. EU Sovereign Cloud does not offer adding a second IPv4 range to a subnet, so
@@ -57,6 +45,50 @@ The `control_subnets`, `service_subnets` and `compute_subnets` outputs, with the
 default mode all three are the `private` subnet, unless `control_subnets` or `service_subnets`
 is listed. `compute_subnets` is the node subnet, and the pods are in `pod_subnets` inside the
 same range.
+
+### `subnet-layout.py` places the subnets around reserved ranges ###
+
+List the ranges the network team already holds in the VCN in `reserved_cidrs`. `subnet-layout.py`
+takes the VCN's CIDR, the mode and those ranges, and prints the `*_subnets` inputs for the roles
+that have to move; roles that keep their default range are not printed. `--explain` also prints
+a map of the default and placed layouts:
+
+```
+$ ./subnet-layout.py 10.0.0.0/20 --mode spoke --reserved 10.0.15.0/24 --explain
+...
+10.0.8.0/21 (private, pod)
+             8.0       9.0       10.0      11.0      12.0      13.0      14.0      15.0
+reserved: [                                free                                ][reserved]
+default:  [     private      ][       free       ][                 pod                  ]
+placed:   [                 pod                  ][     private      ][  free  ][reserved]
+  private_subnets   10.0.12.0/23      512 addresses                     moved: pod took its default 10.0.8.0/23
+  pod_subnets       10.0.8.0/22       1024 addresses, about 32 nodes    moved: its default 10.0.12.0/22 overlaps reserved 10.0.15.0/24
+
+private_subnets: ["10.0.12.0/23"]
+pod_subnets: ["10.0.8.0/22"]
+```
+
+To read the map:
+
+- **`/n` is a size.** A `/24` is 256 addresses, and each step up halves it: a `/23` is 512, a
+  `/22` 1024.
+- **Ranges nest like a ruler.** A `/20` splits into two `/21`, each of those into two `/22`, and so
+  on. A range starts on a multiple of its own size, so a `/22` here starts at `.8` or `.12`, never
+  at `.10`.
+- **Ranges cannot overlap.** Moving a role means finding a free slot of its size on that ruler.
+
+Each row splits one half of the VCN into eight columns. A name in brackets fills its columns; a
+name in parentheses takes only part of its column.
+
+The script places the roles this way:
+
+1. Start from the default range of each role.
+2. Take the roles largest first.
+3. Keep a role on its default range when that overlaps neither a reserved range nor a role
+   already placed.
+4. Otherwise put it on the first free range of its own size, aligned on that size, in the same
+   half of the VCN, where the hub's firewall rules expect it.
+5. When no such range is free, stop with `no room for <role> /<size> in <half>`.
 
 ### With `vcn_id`, the module creates only subnets ###
 
