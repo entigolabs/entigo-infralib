@@ -39,14 +39,14 @@ locals {
   intra_subnets    = var.intra_subnets == null ? (local.spoke ? [] : [cidrsubnet(local.second_half, 2, 1)]) : var.intra_subnets
   database_subnets = var.database_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 3) : cidrsubnet(local.second_half, 2, 2)] : var.database_subnets
 
-  # Every subnet has to lie inside the VCN and clear of the module's other subnets, which OCI
-  # would otherwise reject only at apply, halfway through. Terraform has no cidrcontains, so
-  # each range becomes a 32-bit address and a prefix length: two ranges overlap when their
-  # addresses agree on the shorter of the two prefixes.
+  # Every subnet has to lie inside the VCN and clear of the module's other subnets and of
+  # reserved_cidrs, which OCI would otherwise reject only at apply, halfway through. Terraform has
+  # no cidrcontains, so each range becomes a 32-bit address and a prefix length: two ranges
+  # overlap when their addresses agree on the shorter of the two prefixes.
   vcn_cidrs   = local.create_vcn ? [var.vpc_cidr] : data.oci_core_vcn.existing[0].cidr_blocks
   all_subnets = concat(local.public_subnets, local.private_subnets, local.control_subnets, local.service_subnets, local.pod_subnets, local.intra_subnets, local.database_subnets)
   cidr_ranges = {
-    for cidr in distinct(concat(local.vcn_cidrs, local.all_subnets)) : cidr => {
+    for cidr in distinct(concat(local.vcn_cidrs, local.all_subnets, var.reserved_cidrs)) : cidr => {
       address = sum([for i, octet in split(".", split("/", cidr)[0]) : tonumber(octet) * pow(256, 3 - i)])
       bits    = tonumber(split("/", cidr)[1])
     }
@@ -56,6 +56,10 @@ locals {
       [for j, b in local.all_subnets : "overlaps ${b}" if i != j && (
         floor(local.cidr_ranges[a].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[b].bits))) ==
         floor(local.cidr_ranges[b].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[b].bits)))
+      )],
+      [for r in var.reserved_cidrs : "overlaps reserved range ${r}" if(
+        floor(local.cidr_ranges[a].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[r].bits))) ==
+        floor(local.cidr_ranges[r].address / pow(2, 32 - min(local.cidr_ranges[a].bits, local.cidr_ranges[r].bits)))
       )],
       anytrue([for vcn in local.vcn_cidrs : local.cidr_ranges[a].bits >= local.cidr_ranges[vcn].bits && (
         floor(local.cidr_ranges[a].address / pow(2, 32 - local.cidr_ranges[vcn].bits)) ==

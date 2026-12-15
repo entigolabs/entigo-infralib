@@ -77,6 +77,18 @@ variable "pod_subnets" {
   default  = null
 }
 
+variable "reserved_cidrs" {
+  description = "Ranges in the VCN the module must leave free, such as subnets the network team already holds there. A subnet of the module that overlaps one fails the plan."
+  type        = list(string)
+  nullable    = false
+  default     = []
+
+  validation {
+    condition     = alltrue([for cidr in var.reserved_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "reserved_cidrs must be CIDR ranges, such as 10.65.31.0/24."
+  }
+}
+
 # Spoke mode places these itself; listing them also works in default mode.
 variable "control_subnets" {
   type     = list(string)
