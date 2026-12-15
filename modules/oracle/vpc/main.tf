@@ -30,80 +30,19 @@ locals {
   workload_range = local.spoke ? local.second_half : local.first_half
   control_range  = cidrsubnet(cidrsubnet(local.first_half, 2, 0), (local.vpc_cidr_size <= 19 ? 22 : 23) - local.vpc_cidr_size, 1)
 
-  # Each role's default range, and the half of the VCN it stays in when it has to move. A mode
-  # creates the roles in its list; the rest stay empty unless listed by hand.
-  other_half = local.spoke ? local.first_half : local.second_half
-  default_layout = { for name, role in {
-    public   = { cidr = local.spoke ? cidrsubnet(local.first_half, 2, 1) : cidrsubnet(local.second_half, 2, 0), half = local.other_half }
-    private  = { cidr = cidrsubnet(local.workload_range, 2, 0), half = local.workload_range }
-    control  = { cidr = local.control_range, half = local.first_half }
-    service  = { cidr = cidrsubnet(local.first_half, 2, 2), half = local.first_half }
-    pod      = { cidr = cidrsubnet(local.workload_range, 1, 1), half = local.workload_range }
-    intra    = { cidr = cidrsubnet(local.second_half, 2, 1), half = local.second_half }
-    database = { cidr = local.spoke ? cidrsubnet(local.first_half, 2, 3) : cidrsubnet(local.second_half, 2, 2), half = local.other_half }
-  } : name => role if contains(local.spoke ? ["public", "private", "control", "service", "pod", "database"] : ["public", "private", "pod", "intra", "database"], name) }
+  private_subnets = var.private_subnets == null ? [cidrsubnet(local.workload_range, 2, 0)] : var.private_subnets
+  pod_subnets     = var.pod_subnets == null ? [cidrsubnet(local.workload_range, 1, 1)] : var.pod_subnets
+  control_subnets = var.control_subnets == null ? (local.spoke ? [local.control_range] : []) : var.control_subnets
+  service_subnets = var.service_subnets == null ? (local.spoke ? [cidrsubnet(local.first_half, 2, 2)] : []) : var.service_subnets
 
-  subnet_inputs = {
-    public   = var.public_subnets
-    private  = var.private_subnets
-    control  = var.control_subnets
-    service  = var.service_subnets
-    pod      = var.pod_subnets
-    intra    = var.intra_subnets
-    database = var.database_subnets
-  }
+  public_subnets   = var.public_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 1) : cidrsubnet(local.second_half, 2, 0)] : var.public_subnets
+  intra_subnets    = var.intra_subnets == null ? (local.spoke ? [] : [cidrsubnet(local.second_half, 2, 1)]) : var.intra_subnets
+  database_subnets = var.database_subnets == null ? [local.spoke ? cidrsubnet(local.first_half, 2, 3) : cidrsubnet(local.second_half, 2, 2)] : var.database_subnets
 
-  # Roles left unset are placed around reserved_cidrs and the subnets listed by hand: largest
-  # first, each on its default range when that is free, otherwise on the first free range of its
-  # size, aligned on that size, in its half. With nothing in the way every role keeps its default
-  # range. A role with no free range keeps its default, and the overlap check below names what it
-  # hits. Ranges are compared as a first address and a size in addresses, since Terraform has no
-  # cidrcontains.
-  role_ranges = { for name, role in local.default_layout : name => {
-    start      = sum([for i, octet in split(".", cidrhost(role.cidr, 0)) : tonumber(octet) * pow(256, 3 - i)])
-    bits       = tonumber(split("/", role.cidr)[1])
-    half_start = sum([for i, octet in split(".", cidrhost(role.half, 0)) : tonumber(octet) * pow(256, 3 - i)])
-    half_bits  = tonumber(split("/", role.half)[1])
-  } if local.subnet_inputs[name] == null }
-  fixed_ranges = [for cidr in concat(var.reserved_cidrs, flatten([for cidrs in values(local.subnet_inputs) : cidrs == null ? [] : cidrs])) : {
-    start = sum([for i, octet in split(".", cidrhost(cidr, 0)) : tonumber(octet) * pow(256, 3 - i)])
-    size  = pow(2, 32 - tonumber(split("/", cidr)[1]))
-  }]
-  packing = [for key in sort([for i, name in ["public", "private", "control", "service", "pod", "intra", "database"] : format("%02d-%d-%s", local.role_ranges[name].bits, i, name) if contains(keys(local.role_ranges), name)]) : {
-    name = split("-", key)[2]
-    bits = local.role_ranges[split("-", key)[2]].bits
-    size = pow(2, 32 - local.role_ranges[split("-", key)[2]].bits)
-    candidates = [for start in concat(
-      [local.role_ranges[split("-", key)[2]].start],
-      [for k in range(pow(2, local.role_ranges[split("-", key)[2]].bits - local.role_ranges[split("-", key)[2]].half_bits)) : local.role_ranges[split("-", key)[2]].half_start + k * pow(2, 32 - local.role_ranges[split("-", key)[2]].bits)],
-    ) : start if alltrue([for o in local.fixed_ranges : start + pow(2, 32 - local.role_ranges[split("-", key)[2]].bits) <= o.start || o.start + o.size <= start])]
-    default = local.role_ranges[split("-", key)[2]].start
-  }]
-
-  # Terraform has no loop that sees its own earlier results, so each role is placed in a step of
-  # its own, clear of the roles placed before it. A mode creates at most six roles.
-  packed_0 = []
-  packed_1 = concat(local.packed_0, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_0 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 0])
-  packed_2 = concat(local.packed_1, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_1 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 1])
-  packed_3 = concat(local.packed_2, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_2 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 2])
-  packed_4 = concat(local.packed_3, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_3 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 3])
-  packed_5 = concat(local.packed_4, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_4 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 4])
-  packed_6 = concat(local.packed_5, [for i, r in local.packing : { name = r.name, bits = r.bits, size = r.size, start = try([for c in r.candidates : c if alltrue([for o in local.packed_5 : c + r.size <= o.start || o.start + o.size <= c])][0], r.default) } if i == 5])
-  placed   = { for p in local.packed_6 : p.name => format("%d.%d.%d.%d/%d", floor(p.start / 16777216), floor(p.start / 65536) % 256, floor(p.start / 256) % 256, p.start % 256, p.bits) }
-
-  role_subnets     = { for name, cidrs in local.subnet_inputs : name => cidrs != null ? cidrs : (contains(keys(local.placed), name) ? [local.placed[name]] : []) }
-  public_subnets   = local.role_subnets.public
-  private_subnets  = local.role_subnets.private
-  control_subnets  = local.role_subnets.control
-  service_subnets  = local.role_subnets.service
-  pod_subnets      = local.role_subnets.pod
-  intra_subnets    = local.role_subnets.intra
-  database_subnets = local.role_subnets.database
-
-  # Every subnet has to lie inside the VCN and clear of the module's other subnets, which OCI
-  # would otherwise reject only at apply, halfway through. Terraform has no cidrcontains, so
-  # each range becomes a 32-bit address and a prefix length: two ranges overlap when their
-  # addresses agree on the shorter of the two prefixes.
+  # Every subnet has to lie inside the VCN and clear of the module's other subnets and of
+  # reserved_cidrs, which OCI would otherwise reject only at apply, halfway through. Terraform has
+  # no cidrcontains, so each range becomes a 32-bit address and a prefix length: two ranges
+  # overlap when their addresses agree on the shorter of the two prefixes.
   vcn_cidrs   = local.create_vcn ? [var.vpc_cidr] : data.oci_core_vcn.existing[0].cidr_blocks
   all_subnets = concat(local.public_subnets, local.private_subnets, local.control_subnets, local.service_subnets, local.pod_subnets, local.intra_subnets, local.database_subnets)
   cidr_ranges = {

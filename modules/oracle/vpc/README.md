@@ -25,23 +25,23 @@ subnet, so a network allowed to reach applications can also reach the platform t
 The `control` slice is a `/25` up to a `/19` VCN and a `/26` from a `/20`, as in
 `modules/aws/vpc`. The rest of the first eighth is left free. There is no `intra` subnet.
 
-Ranges the network team already holds in the VCN go in `reserved_cidrs`, and the module places
-its subnets around them. It places the roles largest first, each on its range from the table
-when that is free, otherwise on the first free range of its size, aligned on that size, in the
-same half of the VCN. With nothing in the way, every role keeps its range from the table. In a
-`/20` with `10.0.15.0/24` reserved, the pods move to `10.0.8.0/22` and the nodes to
-`10.0.12.0/23`, so the pods keep their full size. A role with no free range left keeps its
-range, and the plan fails naming the reserved range it overlaps.
-
-Reserve ranges when the environment is built. A reserved range inside a subnet that already
-exists, such as one of the module's own, fails the plan: placing the subnets around it would
-move that subnet to another range while nodes and pods still use it.
-
-Any role can also be placed by hand: `private_subnets` (the nodes), `pod_subnets`,
+Any role can be placed by hand instead: `private_subnets` (the nodes), `pod_subnets`,
 `public_subnets`, `database_subnets`, `control_subnets` and `service_subnets` each take a list
-of CIDRs, with matching `*_subnet_names`. The roles left unset are placed around these too. The
-plan fails when a subnet lies outside the VCN or overlaps a reserved range or another of the
-module's subnets; other subnets in the VCN are checked only by OCI at apply.
+of CIDRs, with matching `*_subnet_names`. A role left unset keeps its range from the table. The
+plan fails when a subnet lies outside the VCN or overlaps another of the module's subnets or a
+range in `reserved_cidrs`; other subnets in the VCN are checked only by OCI at apply.
+
+List the ranges the network team already holds in the VCN in `reserved_cidrs`, and move the
+roles that overlap them by hand. In a spoke-mode `/20` with its last `/24` reserved, the pods
+and nodes swap places in the second half, so the pods keep their `/22`:
+
+```yaml
+subnet_split_mode: spoke
+vpc_cidr: 10.0.0.0/20
+reserved_cidrs: ["10.0.15.0/24"]
+pod_subnets: ["10.0.8.0/22"]
+private_subnets: ["10.0.12.0/23"]
+```
 
 Size the pod subnet for the most nodes the cluster will ever run. Each node reserves 31 pod
 addresses, its `max_pods_per_node`, so a `/23` holds about 16 nodes, a `/22` about 32 and a

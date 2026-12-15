@@ -78,7 +78,7 @@ variable "pod_subnets" {
 }
 
 variable "reserved_cidrs" {
-  description = "Ranges in the VCN the module must leave free, such as subnets the network team already holds there. Subnets not listed by hand are placed around them."
+  description = "Ranges in the VCN the module must leave free, such as subnets the network team already holds there. A subnet of the module that overlaps one fails the plan."
   type        = list(string)
   nullable    = false
   default     = []
