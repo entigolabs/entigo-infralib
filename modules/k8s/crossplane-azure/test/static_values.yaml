@@ -13,5 +13,5 @@ global:
     subnets:
       private: |
         "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-westeurope/providers/Microsoft.Network/virtualNetworks/test-net-vpc/subnets/test-net-vpc-private-0"
-      control: |
-        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-westeurope/providers/Microsoft.Network/virtualNetworks/test-net-vpc/subnets/test-net-vpc-control-0","/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-westeurope/providers/Microsoft.Network/virtualNetworks/test-net-vpc/subnets/test-net-vpc-control-1"
+      private-agc: |
+        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-westeurope/providers/Microsoft.Network/virtualNetworks/test-net-vpc/subnets/test-net-vpc-private-agc-0","/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-westeurope/providers/Microsoft.Network/virtualNetworks/test-net-vpc/subnets/test-net-vpc-private-agc-1"

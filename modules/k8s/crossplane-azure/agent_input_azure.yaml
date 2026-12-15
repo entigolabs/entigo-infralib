@@ -10,18 +10,8 @@ global:
     nodeResourceGroupName: "{{ .toutput.aks.node_resource_group }}"
     clusterId: "{{ .toutput.aks.cluster_id }}"
     subnets:
-      public: |
-        {{ .toptout.vpc.public_subnets }}
       private: |
         {{ .toptout.vpc.private_subnets }}
-      intra: |
-        {{ .toptout.vpc.intra_subnets }}
-      database: |
-        {{ .toptout.vpc.database_subnets }}
-      control: |
-        {{ .toptout.vpc.control_subnets }}
-      service: |
-        {{ .toptout.vpc.service_subnets }}
       public-agc: |
         {{ .toptout.vpc.public_agc_subnets }}
       private-agc: |
