@@ -26,12 +26,16 @@ type tier struct {
 	cidrs  []string
 	public bool
 	routes []string
+	// The output listing the tier's CIDRs, when it is not <name>_subnet_cidrs: the per-role
+	// outputs are named as in aws/vpc.
+	cidrsOutput string
 }
 
 func TestVpc(t *testing.T) {
 	env.RunEach(t, map[string]env.TestFunc{
-		"oracle_biz": testVpcBiz,
-		"oracle_pri": testVpcPri,
+		"oracle_biz":   testVpcBiz,
+		"oracle_pri":   testVpcPri,
+		"oracle_spoke": testVpcSpoke,
 	})
 }
 
@@ -55,6 +59,27 @@ func testVpcPri(t *testing.T, e *env.Environment) {
 		{name: "intra", cidrs: []string{"10.202.40.0/21"}, routes: []string{services}},
 		{name: "database", cidrs: []string{"10.202.48.0/21"}, routes: []string{services}},
 	})
+}
+
+// oracle_spoke.yaml gives a /21 in spoke mode: the first half holds control, public, service and
+// database, the second half compute and pod. There is no intra subnet.
+func testVpcSpoke(t *testing.T, e *env.Environment) {
+	testVpc(t, e, "10.203.0.0/21", []tier{
+		{name: "public", cidrs: []string{"10.203.1.0/24"}, public: true, routes: []string{internet}},
+		{name: "control", cidrs: []string{"10.203.0.64/26"}, routes: []string{nat, services}, cidrsOutput: "control_subnets_cidr_blocks"},
+		{name: "service", cidrs: []string{"10.203.2.0/24"}, routes: []string{nat, services}, cidrsOutput: "service_subnets_cidr_blocks"},
+		{name: "compute", cidrs: []string{"10.203.4.0/24"}, routes: []string{nat, services}, cidrsOutput: "compute_subnets_cidr_blocks"},
+		{name: "pod", cidrs: []string{"10.203.6.0/23"}, routes: []string{nat, services}},
+		{name: "database", cidrs: []string{"10.203.3.0/24"}, routes: []string{services}},
+	})
+
+	// The node subnets are the compute subnets, and the singular aliases name the first subnet
+	// of their role.
+	outputs := tf.Get(t, e)
+	assert.Empty(t, outputs.StringList(t, "vpc__intra_subnets"), "spoke mode created intra subnets")
+	assert.Equal(t, outputs.StringList(t, "vpc__compute_subnets"), outputs.StringList(t, "vpc__private_subnets"), "private_subnets are not the compute subnets")
+	assert.Equal(t, outputs.StringList(t, "vpc__control_subnets")[0], outputs.String(t, "vpc__control_subnet_id"), "control_subnet_id is not the first control subnet")
+	assert.Equal(t, outputs.StringList(t, "vpc__service_subnets")[0], outputs.String(t, "vpc__service_subnet_id"), "service_subnet_id is not the first service subnet")
 }
 
 func testVpc(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
@@ -87,7 +112,11 @@ func testVpc(t *testing.T, e *env.Environment, vpcCidr string, tiers []tier) {
 	for _, tier := range tiers {
 		subnetIds := outputs.StringList(t, "vpc__"+tier.name+"_subnets")
 		require.Len(t, subnetIds, len(tier.cidrs), "Wrong number of %s subnets", tier.name)
-		assert.Equal(t, tier.cidrs, outputs.StringList(t, "vpc__"+tier.name+"_subnet_cidrs"), "Wrong %s_subnet_cidrs returned", tier.name)
+		cidrsOutput := tier.cidrsOutput
+		if cidrsOutput == "" {
+			cidrsOutput = tier.name + "_subnet_cidrs"
+		}
+		assert.Equal(t, tier.cidrs, outputs.StringList(t, "vpc__"+cidrsOutput), "Wrong %s returned", cidrsOutput)
 
 		for i, subnetId := range subnetIds {
 			response, err := client.GetSubnet(context.Background(), core.GetSubnetRequest{SubnetId: &subnetId})

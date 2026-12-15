@@ -1,0 +1,4 @@
+# A /21, the smallest range spoke mode sizes on its own, so the control slice takes its smaller
+# size and every other tier takes the module's default.
+vpc_cidr: "10.203.0.0/21"
+subnet_split_mode: "spoke"
