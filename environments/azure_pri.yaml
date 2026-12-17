@@ -43,6 +43,7 @@ steps:
       - source: kiali
       - source: kyverno
       - source: loki
+      - source: platform-apis
       - source: prometheus
       - source: rbac-bindings
       - source: trivy
