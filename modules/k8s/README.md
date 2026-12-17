@@ -652,7 +652,7 @@ every Crossplane provider and function, Helm test hooks left out.
 | mimir | 🔴 0/2 | 🟢 | 🟢 | 🟢 | 🟢 |
 | oci-native-ingress-controller | 🔴 0/1 | ✖ | ✖ | ✖ | 🟢 |
 | oracle-gateway | – | ✖ | ✖ | ✖ | 🟡 |
-| platform-apis | 🟢 16/16 | 🟢 | 🔴 | 🔴 | 🟢 |
+| platform-apis | 🟢 16/16 | 🟢 | 🔴 | 🟢 | 🟢 |
 | prometheus | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 |
 | promtail (deprecated) | 🔴 0/1 | 🔴 | 🔴 | 🔴 | 🔴 |
 | rbac-bindings | – | 🟡 | 🔴 | 🔴 | 🔴 |
@@ -666,13 +666,13 @@ Summary. The score is the share of green among the modules that have images
 
 | | Digests | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|
-| 🟢 | 12 | 14 | 9 | 10 | 9 |
+| 🟢 | 12 | 14 | 9 | 11 | 9 |
 | 🟡 | 3 | 22 | 15 | 13 | 14 |
-| 🔴 | 26 | 2 | 9 | 10 | 13 |
-| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **30% (10 of 33)** | **25% (9 of 36)** |
+| 🔴 | 26 | 2 | 9 | 9 | 13 |
+| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **33% (11 of 33)** | **25% (9 of 36)** |
 
-`platform-apis` is tested from its own repository, where its tests run on AWS
-and Oracle.
+`platform-apis` is tested from its own repository, where its tests run on AWS,
+Oracle and Azure.
 
 The table is written by hand. Update the row of a module and the summary when
 its tests or its `values-images.yaml` change.
