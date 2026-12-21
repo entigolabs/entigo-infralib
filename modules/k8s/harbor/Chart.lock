@@ -1,6 +1,6 @@
 dependencies:
 - name: harbor
   repository: https://helm.goharbor.io
-  version: 1.19.4
-digest: sha256:3aa81d0e6c37b63bc4333dd934cb8e40ec35717ddc3f2e7fcd7568b9eccd43e1
-generated: "2026-10-19T08:26:05.467523545Z"
+  version: 1.20.0
+digest: sha256:3a31f0594dcbac80ff71460076895f297917918dea6cf2e15507483735486ffa
+generated: "2026-12-21T07:37:55.625944982Z"
