@@ -28,10 +28,45 @@ output "private_subnets" {
 }
 
 # Singular alias of private_subnets[0], for the same reason public_subnet_id exists: a Helm
-# value needing exactly one subnet OCID as a plain string cannot index a list output. Used by
-# the internal IngressClass in modules/k8s/oci-native-ingress-controller.
+# value needing exactly one subnet OCID as a plain string cannot index a list output.
 output "private_subnet_id" {
   value = element(oci_core_subnet.private[*].id, 0)
+}
+
+# The subnets per role, named as in modules/aws/vpc. Control and service are their own subnets
+# where the module created them - in spoke mode, or when listed explicitly - and the private
+# subnets otherwise. Compute is always the private (node) subnets, with the pods in pod_subnets
+# inside the same compute range.
+output "control_subnets" {
+  value = length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id
+}
+
+output "control_subnet_id" {
+  value = element(length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].id : oci_core_subnet.private[*].id, 0)
+}
+
+output "control_subnets_cidr_blocks" {
+  value = length(oci_core_subnet.control) > 0 ? oci_core_subnet.control[*].cidr_block : oci_core_subnet.private[*].cidr_block
+}
+
+output "service_subnets" {
+  value = length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id
+}
+
+output "service_subnet_id" {
+  value = element(length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].id : oci_core_subnet.private[*].id, 0)
+}
+
+output "service_subnets_cidr_blocks" {
+  value = length(oci_core_subnet.service) > 0 ? oci_core_subnet.service[*].cidr_block : oci_core_subnet.private[*].cidr_block
+}
+
+output "compute_subnets" {
+  value = oci_core_subnet.private[*].id
+}
+
+output "compute_subnets_cidr_blocks" {
+  value = oci_core_subnet.private[*].cidr_block
 }
 
 output "pod_subnets" {

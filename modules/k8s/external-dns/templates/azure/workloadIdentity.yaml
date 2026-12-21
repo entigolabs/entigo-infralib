@@ -10,6 +10,10 @@ spec:
   serviceAccountName: {{ index .Values "external-dns" "serviceAccount" "name" }}
   {{- if .Values.global.azure.existingIdentityId }}
   azureIdentityId: {{ .Values.global.azure.existingIdentityId }}
+  {{- with .Values.global.azure.additionalPermissions }}
+  azurePermissions:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- else }}
   azurePermissions:
     {{- if contains "/dnszones/" (lower .Values.global.azure.pubZoneId) }}
@@ -19,6 +23,9 @@ spec:
     {{- if and (index .Values "external-dns-private" "enabled") (contains "/privatednszones/" (lower .Values.global.azure.intZoneId)) }}
     - role: Private DNS Zone Contributor
       scope: {{ .Values.global.azure.intZoneId }}
+    {{- end }}
+    {{- with .Values.global.azure.additionalPermissions }}
+    {{- toYaml . | nindent 4 }}
     {{- end }}
   {{- end }}
 {{- end }}
