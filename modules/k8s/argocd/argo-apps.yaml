@@ -1,6 +1,11 @@
 metadata:
   annotations:
     infralib.entigo.io/sync-wave: "10"
+    # The agent bootstraps Argo CD with helm, which then owns fields that server-side apply
+    # cannot remove (the old ARGOCD_K8S_CLIENT_QPS value). Hand them over to Argo CD on sync,
+    # and skip the server-side dry run, which fails before that sync has happened.
+    argocd.argoproj.io/client-side-apply-migration-manager: helm
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
 spec:
   syncPolicy:
     syncOptions:
