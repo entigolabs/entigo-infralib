@@ -1,6 +1,6 @@
 dependencies:
 - name: alb-controller
   repository: oci://mcr.microsoft.com/application-lb/charts
-  version: 1.13.1
-digest: sha256:950a0b0595c7d76bf66445a332855ea2ab0d20ce0a18ae46b7f0182c32cdee36
-generated: "2026-11-25T07:06:46.138539941Z"
+  version: 1.13.2
+digest: sha256:364007da70162958a2c55317ec6019d9464eded2df26b418a2713018e1dcb0af
+generated: "2026-12-21T07:37:10.059445263Z"
