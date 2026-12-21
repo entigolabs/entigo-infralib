@@ -1,0 +1,31 @@
+{{- if and .Values.certificates .Values.namespaces }}
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: {{ .Release.Name }}-copy
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+    generateExisting:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            {{- toYaml .Values.namespaces | nindent 12 }}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  variables:
+    - name: source
+      expression: resource.Get("v1", "configmaps", {{ .Release.Namespace | quote }}, {{ .Release.Name | quote }})
+  generate:
+    - expression: generator.Apply(object.metadata.name, [variables.source])
+{{- end }}

@@ -1,0 +1,9 @@
+global:
+  cloudProvider: oracle
+  providerConfigRefName: crossplane-oracle
+
+  oracle:
+    compartmentId: ""
+    clusterId: ""
+    region: ""
+    vaultId: ""

@@ -1,0 +1,9 @@
+global:
+  cloudProvider: oracle
+
+clusterIssuer:
+  create: false
+
+cert-manager:
+  serviceAccount:
+    create: true
