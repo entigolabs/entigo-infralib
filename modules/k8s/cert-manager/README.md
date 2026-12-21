@@ -5,6 +5,8 @@ cert-manager with an ACME `ClusterIssuer` (DNS-01 in the cloud DNS), default `le
 * Azure (AzurePublicCloud): Application Gateway for Containers reads certificates only from Kubernetes Secrets, so the
   issuer is created. The controller identity is a WorkloadIdentity (crossplane-azure) with DNS Zone Contributor on the
   dns `pub_zone_id` and `int_cert_zone_id` zones. Depends on: modules/azure/dns, modules/k8s/crossplane-azure.
+* Oracle: cert-manager alone, the module has no ACME issuer for OCI DNS (`clusterIssuer.create: false`). Issuers
+  come from `extraClusterIssuers`, e.g. for `certificateIssuer` of modules/k8s/oracle-gateway.
 * AWS: the gateways use ACM certificates, so by default cert-manager is installed alone, for charts that bring their
   own issuers (kcp, operator webhooks). `clusterIssuer.create: true` adds the issuer with Route53 DNS-01 solvers for
   the `pub_zone_id` and `int_cert_zone_id` (public validation twin of the private int zone) zones of a route53 module

@@ -108,7 +108,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "sum(count_over_time({namespace=~\"$namespace\",pod=~\"$pod\", app=~\"$app\"} |= \"$search\" [$__interval]))",
+          "expr": "sum(count_over_time({cluster=~\"$cluster\", namespace=~\"$namespace\",pod=~\"$pod\", app=~\"$app\"} |= \"$search\" [$__interval]))",
           "instant": false,
           "legendFormat": "Log count",
           "queryType": "range",
@@ -142,7 +142,7 @@
         {
           "datasource": "$datasource",
           "editorMode": "code",
-          "expr": "{namespace=~\"$namespace\",pod=~\"$pod\", app=~\"$app\"} |~ \"$search\"",
+          "expr": "{cluster=~\"$cluster\", namespace=~\"$namespace\",pod=~\"$pod\", app=~\"$app\"} |~ \"$search\"",
           "queryType": "range",
           "refId": "A"
         }
@@ -170,20 +170,42 @@
         "type": "datasource"
       },
       {
+        "allValue": ".*",
+        "current": {
+          "selected": false,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": "$datasource",
+        "definition": "label_values(cluster)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Cluster",
+        "multi": false,
+        "name": "cluster",
+        "options": [],
+        "query": "label_values(cluster)",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
         "current": {
           "selected": false,
           "text": "",
           "value": ""
         },
         "datasource": "$datasource",
-        "definition": "label_values({}, namespace)",
+        "definition": "label_values({cluster=~\"$cluster\", namespace=~\".+\"}, namespace)",
         "hide": 0,
         "includeAll": false,
         "label": "Namespace",
         "multi": false,
         "name": "namespace",
         "options": [],
-        "query": "label_values({}, namespace)",
+        "query": "label_values({cluster=~\"$cluster\", namespace=~\".+\"}, namespace)",
         "refresh": 1,
         "regex": ".+",
         "skipUrlSync": false,
@@ -191,21 +213,21 @@
         "type": "query"
       },
       {
-        "allValue": ".+",
+        "allValue": ".*",
         "current": {
           "selected": false,
           "text": "All",
           "value": "$__all"
         },
         "datasource": "$datasource",
-        "definition": "label_values({namespace=\"$namespace\"}, app)",
+        "definition": "label_values({cluster=~\"$cluster\", namespace=\"$namespace\", app=~\".+\"}, app)",
         "hide": 0,
         "includeAll": true,
         "label": "App",
         "multi": false,
         "name": "app",
         "options": [],
-        "query": "label_values({namespace=\"$namespace\"}, app)",
+        "query": "label_values({cluster=~\"$cluster\", namespace=\"$namespace\", app=~\".+\"}, app)",
         "refresh": 2,
         "regex": ".+",
         "skipUrlSync": false,
@@ -220,14 +242,14 @@
           "value": "$__all"
         },
         "datasource": "$datasource",
-        "definition": "label_values({namespace=\"$namespace\", app=\"$app\"}, pod)",
+        "definition": "label_values({cluster=~\"$cluster\", namespace=\"$namespace\", app=~\"$app\", pod=~\".+\"}, pod)",
         "hide": 0,
         "includeAll": true,
         "label": "Pod",
         "multi": false,
         "name": "pod",
         "options": [],
-        "query": "label_values({namespace=\"$namespace\", app=\"$app\"}, pod)",
+        "query": "label_values({cluster=~\"$cluster\", namespace=\"$namespace\", app=~\"$app\", pod=~\".+\"}, pod)",
         "refresh": 2,
         "regex": ".+",
         "skipUrlSync": false,
