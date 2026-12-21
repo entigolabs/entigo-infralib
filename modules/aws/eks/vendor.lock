@@ -18,7 +18,7 @@ modules:
     checksum: sha256:85f7068d98d57ef1b88301416a193658fdfe7fbe2e487bbf1830b56c0588b889
   - name: terraform-aws-iam
     source: terraform-aws-modules/iam/aws
-    version: 6.11.3
+    version: 6.12.0
     repository: https://github.com/terraform-aws-modules/terraform-aws-iam
-    commit: 62153545fc113a8f1d6d3295cb919afff187433d
-    checksum: sha256:dfe04a16904579935f59df20d5895c4860fd1303c3a06bbab721bcd929fdf5f7
+    commit: b14e67d712ffe778cee3e6861b39e6a9c0502fe7
+    checksum: sha256:9f88fe88ecc69ec53849307e389ea76b6d1031bd1a07414e7daf9109c99d5b87
