@@ -34,10 +34,9 @@ resource "google_compute_firewall" "intra_egress" {
   direction   = "EGRESS"
 
   target_tags = [local.cluster_network_tag]
-  destination_ranges = concat([
-    local.cluster_endpoint_for_nodes,
-    local.cluster_subnet_cidr,
-    ],
+  destination_ranges = concat(
+    [local.cluster_endpoint_for_nodes],
+    local.cluster_subnet_cidrs,
     local.pod_all_ip_ranges
   )
 
@@ -152,6 +151,10 @@ resource "google_compute_firewall" "shadow_allow_pods" {
       metadata = log_config.value.metadata
     }
   }
+
+  depends_on = [
+    google_container_cluster.primary,
+  ]
 }
 
 resource "google_compute_firewall" "shadow_allow_master" {
@@ -178,6 +181,10 @@ resource "google_compute_firewall" "shadow_allow_master" {
       metadata = log_config.value.metadata
     }
   }
+
+  depends_on = [
+    google_container_cluster.primary,
+  ]
 }
 
 resource "google_compute_firewall" "shadow_allow_nodes" {
@@ -190,7 +197,7 @@ resource "google_compute_firewall" "shadow_allow_nodes" {
   priority    = var.shadow_firewall_rules_priority
   direction   = "INGRESS"
 
-  source_ranges = [local.cluster_subnet_cidr]
+  source_ranges = local.cluster_subnet_cidrs
   target_tags   = [local.cluster_network_tag]
 
   allow {
@@ -213,6 +220,10 @@ resource "google_compute_firewall" "shadow_allow_nodes" {
       metadata = log_config.value.metadata
     }
   }
+
+  depends_on = [
+    google_container_cluster.primary,
+  ]
 }
 
 resource "google_compute_firewall" "shadow_allow_inkubelet" {
@@ -240,6 +251,10 @@ resource "google_compute_firewall" "shadow_allow_inkubelet" {
       metadata = log_config.value.metadata
     }
   }
+
+  depends_on = [
+    google_container_cluster.primary,
+  ]
 }
 
 resource "google_compute_firewall" "shadow_deny_exkubelet" {
@@ -266,4 +281,8 @@ resource "google_compute_firewall" "shadow_deny_exkubelet" {
       metadata = log_config.value.metadata
     }
   }
+
+  depends_on = [
+    google_container_cluster.primary,
+  ]
 }

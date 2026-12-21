@@ -44,10 +44,11 @@ locals {
   region   = var.regional ? var.region : join("-", slice(split("-", var.zones[0]), 0, 2))
   // for regional cluster - use var.zones if provided, use available otherwise, for zonal cluster use var.zones with first element extracted
   node_locations = var.regional ? coalescelist(compact(var.zones), try(sort(random_shuffle.available_zones[0].result), [])) : slice(var.zones, 1, length(var.zones))
-  // Kubernetes version
-  master_version_regional = var.kubernetes_version != "latest" ? var.kubernetes_version : data.google_container_engine_versions.region.latest_master_version
-  master_version_zonal    = var.kubernetes_version != "latest" ? var.kubernetes_version : data.google_container_engine_versions.zone.latest_master_version
-  master_version          = var.regional ? local.master_version_regional : local.master_version_zonal
+  // Kubernetes version. The zone data source below is not created for regional
+  // clusters, so its attributes must stay in the unused branch of this conditional.
+  master_version = var.kubernetes_version != "latest" ? var.kubernetes_version : (
+    var.regional ? data.google_container_engine_versions.region.latest_master_version : data.google_container_engine_versions.zone[0].latest_master_version
+  )
 
   fleet_membership = var.fleet_project != null ? google_container_cluster.primary.fleet[0].membership : null
 
@@ -62,7 +63,22 @@ locals {
 
   cluster_subnet_cidr       = var.add_cluster_firewall_rules || var.add_shadow_firewall_rules ? data.google_compute_subnetwork.gke_subnetwork[0].ip_cidr_range : null
   cluster_alias_ranges_cidr = var.add_cluster_firewall_rules || var.add_shadow_firewall_rules ? { for range in toset(data.google_compute_subnetwork.gke_subnetwork[0].secondary_ip_range) : range.range_name => range.ip_cidr_range } : {}
-  pod_all_ip_ranges         = var.add_cluster_firewall_rules || var.add_shadow_firewall_rules ? compact(concat([local.cluster_alias_ranges_cidr[var.ip_range_pods]], [for range in var.additional_ip_range_pods : local.cluster_alias_ranges_cidr[range] if length(range) > 0])) : []
+  cluster_subnet_cidrs      = var.add_cluster_firewall_rules || var.add_shadow_firewall_rules ? concat([local.cluster_subnet_cidr], [for subnet in data.google_compute_subnetwork.additional_gke_subnetwork : subnet.ip_cidr_range]) : []
+
+  // Secondary range names are only unique within a subnet.
+  cluster_alias_ranges_cidr_by_subnet = merge(
+    { (basename(var.subnetwork)) = local.cluster_alias_ranges_cidr },
+    [for subnet in data.google_compute_subnetwork.additional_gke_subnetwork : {
+      (subnet.name) = { for range in subnet.secondary_ip_range : range.range_name => range.ip_cidr_range }
+    }]...
+  )
+  pod_all_ip_ranges = var.add_cluster_firewall_rules || var.add_shadow_firewall_rules ? compact(concat(
+    [local.cluster_alias_ranges_cidr[var.ip_range_pods]],
+    [for range in var.additional_ip_range_pods : local.cluster_alias_ranges_cidr[range] if length(range) > 0],
+    flatten([for config in var.additional_ip_ranges_config : [
+      for range in config.pod_ipv4_range_names : local.cluster_alias_ranges_cidr_by_subnet[basename(config.subnetwork)][range]
+    ]]),
+  )) : []
 
   gke_backup_agent_config = var.gke_backup_agent_config ? [{ enabled = true }] : [{ enabled = false }]
   stateful_ha_config      = var.stateful_ha ? [{ enabled = true }] : []
@@ -126,7 +142,10 @@ locals {
   cluster_workload_identity_config = !local.workload_identity_enabled ? [] : var.identity_namespace == "enabled" ? [{
     workload_pool = "${var.project_id}.svc.id.goog" }] : [{ workload_pool = var.identity_namespace
   }]
-  confidential_node_config             = var.enable_confidential_nodes == true ? [{ enabled = true }] : []
+  confidential_node_config = var.enable_confidential_nodes == true || var.confidential_instance_type != null ? [{
+    enabled                    = true
+    confidential_instance_type = var.confidential_instance_type
+  }] : []
   cluster_intranode_visibility_enabled = local.cluster_output_intranode_visbility_enabled
   cluster_identity_service_enabled     = local.cluster_output_identity_service_enabled
   cluster_secret_manager_addon_enabled = local.cluster_output_secret_manager_addon_enabled
@@ -150,10 +169,11 @@ data "google_container_engine_versions" "region" {
 }
 
 data "google_container_engine_versions" "zone" {
-  // Work around to prevent a lack of zone declaration from causing regional cluster creation from erroring out due to error
-  //
-  //     data.google_container_engine_versions.zone: Cannot determine zone: set in this resource, or set provider-level zone.
-  //
-  location = local.zone_count == 0 ? data.google_compute_zones.available[0].names[0] : var.zones[0]
+  // Zonal clusters resolve "latest" from the cluster zone. Regional clusters use
+  // the region data source above, so this lookup is skipped: querying a zone
+  // fails in environments where zonal GKE clusters are not available.
+  count = var.regional ? 0 : 1
+
+  location = var.zones[0]
   project  = var.project_id
 }
