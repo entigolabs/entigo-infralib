@@ -3,6 +3,7 @@ api_server_authorized_ip_ranges: |
   ["0.0.0.0/0"]
 aks_main_min_size: 2
 aks_main_max_size: 6
+aks_main_volume_size: 64
 aks_main_spot_nodes: false
 aks_mon_min_size: 2
 aks_mon_max_size: 6

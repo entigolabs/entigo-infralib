@@ -10,7 +10,11 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '2'
     helm.sh/resource-policy: keep
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Argo CD never prunes a provider left out of the config: deleting it deletes its CRDs and every
+    # resource of their kinds, in the cloud while the provider runs, or stalls on their finalizers
+    # once it is gone. A provider is removed by hand, after its resources.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   package: ghcr.io/oracle/provider-family-oci:v2.0.0
   runtimeConfigRef:
@@ -28,7 +32,11 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '{{ add 5 (div $index 4) }}'
     helm.sh/resource-policy: keep
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Argo CD never prunes a provider left out of the config: deleting it deletes its CRDs and every
+    # resource of their kinds, in the cloud while the provider runs, or stalls on their finalizers
+    # once it is gone. A provider is removed by hand, after its resources.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   skipDependencyResolution: true
   package: ghcr.io/oracle/provider-oci-{{ $provider }}:v2.0.0
