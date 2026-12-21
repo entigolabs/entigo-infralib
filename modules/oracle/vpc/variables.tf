@@ -19,6 +19,18 @@ variable "network_compartment_id" {
   default  = null
 }
 
+variable "subnet_split_mode" {
+  description = "How the VCN range is split into subnets that are not listed explicitly: default, or spoke for separate control, service and compute ranges."
+  type        = string
+  nullable    = false
+  default     = "default"
+
+  validation {
+    condition     = contains(["default", "spoke"], var.subnet_split_mode)
+    error_message = "subnet_split_mode must be default or spoke."
+  }
+}
+
 variable "vpc_cidr" {
   type     = string
   nullable = false
@@ -65,6 +77,31 @@ variable "pod_subnets" {
   default  = null
 }
 
+variable "reserved_cidrs" {
+  description = "Ranges in the VCN the module must leave free, such as subnets the network team already holds there. A subnet of the module that overlaps one fails the plan."
+  type        = list(string)
+  nullable    = false
+  default     = []
+
+  validation {
+    condition     = alltrue([for cidr in var.reserved_cidrs : can(cidrhost(cidr, 0))])
+    error_message = "reserved_cidrs must be CIDR ranges, such as 10.65.31.0/24."
+  }
+}
+
+# Spoke mode places these itself; listing them also works in default mode.
+variable "control_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
+variable "service_subnets" {
+  type     = list(string)
+  nullable = true
+  default  = null
+}
+
 variable "private_subnet_names" {
   type    = list(string)
   default = []
@@ -88,6 +125,18 @@ variable "intra_subnet_names" {
 }
 
 variable "pod_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "control_subnet_names" {
+  type     = list(string)
+  nullable = true
+  default  = []
+}
+
+variable "service_subnet_names" {
   type     = list(string)
   nullable = true
   default  = []

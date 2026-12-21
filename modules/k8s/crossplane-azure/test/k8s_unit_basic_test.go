@@ -32,6 +32,22 @@ func TestCrossplaneAzure(t *testing.T) {
 		_, err = k8s.WaitUntilProviderConfigAvailable(t, c, schema.GroupVersionResource{Group: "azure.m.upbound.io", Version: "v1beta1", Resource: "clusterproviderconfigs"}, releaseName, 60, 6*time.Second)
 		require.NoError(t, err, "ClusterProviderConfig error")
 
+		// The observers the platform-apis zone function reads: the AKS cluster and the node subnet.
+		for _, name := range []string{"provider-azure-containerservice", "provider-azure-network"} {
+			_, err = k8s.WaitUntilProviderAvailable(t, c, name, 100, 6*time.Second)
+			require.NoError(t, err, "Provider %s error", name)
+		}
+		for _, o := range []struct {
+			resource schema.GroupVersionResource
+			name     string
+		}{
+			{schema.GroupVersionResource{Group: "containerservice.azure.m.upbound.io", Version: "v1beta1", Resource: "kubernetesclusters"}, "aks"},
+			{schema.GroupVersionResource{Group: "network.azure.m.upbound.io", Version: "v1beta1", Resource: "subnets"}, "private-0"},
+		} {
+			_, err = k8s.WaitUntilNamespacedCrossplaneResourceAvailable(t, c, o.resource, o.name, 90, 4*time.Second)
+			require.NoError(t, err, "Observer %s %s error", o.resource.Resource, o.name)
+		}
+
 		resourceGroup := azure.ResourceGroup(t, e)
 
 		// Provider only: a managed identity without the composition

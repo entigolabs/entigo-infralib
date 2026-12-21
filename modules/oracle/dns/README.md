@@ -12,6 +12,7 @@ Each key names a domain. Everything but `domain_name` is optional:
 |---|---|---|
 | `domain_name` | - | the zone's name, e.g. `dev.example.com` |
 | `create_zone` | `true` | false looks the zone up by name instead of creating it |
+| `zone_id` | `""` | an existing zone by OCID, in any compartment: nothing is created or looked up, the certificate is still issued here |
 | `parent_zone_id` | `""` | OCID of the parent zone **when it is also in OCI DNS**; the NS delegation is then created here |
 | `private` | `false` | resolvable only inside a VCN |
 | `vcn_id` | module `vcn_id` | which VCN, for a private zone |
@@ -21,6 +22,9 @@ Each key names a domain. Everything but `domain_name` is optional:
 | `certificate_ocid` | `""` | use an existing certificate instead of issuing one |
 | `default_public` | computed | this domain is what the `pub_*` outputs describe |
 | `default_private` | computed | this domain is what the `int_*` outputs describe |
+
+Adding `zone_id` to a domain whose zone this module created takes that zone out of the module:
+the next apply destroys it and its records.
 
 `default_public` and `default_private` are only worth setting when there is more than one
 candidate: a single domain is both, and a single domain of a kind is the default for that kind.

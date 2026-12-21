@@ -1,0 +1,23 @@
+{{- /* Crossplane creates a provider's CRDs only for the kinds an activation policy lists, so the
+observers' kinds are activated before the observers sync. */}}
+{{- if .Values.global.createNamespacedObservers }}
+{{- $azure := .Values.global.azure }}
+{{- if or $azure.clusterId $azure.subnets }}
+---
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: {{ .Release.Name }}-observers
+  annotations:
+    argocd.argoproj.io/sync-wave: "19"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  activate:
+  {{- if $azure.clusterId }}
+  - kubernetesclusters.containerservice.azure.m.upbound.io
+  {{- end }}
+  {{- if $azure.subnets }}
+  - subnets.network.azure.m.upbound.io
+  {{- end }}
+{{- end }}
+{{- end }}

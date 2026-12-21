@@ -97,14 +97,31 @@ ingressClasses:
     minBandwidthMbps: 10
     maxBandwidthMbps: 100
 
-  # An internal load balancer, in a private subnet and reachable only from inside the VCN.
-  # modules/k8s/oracle-gateway's internal gateway fronts the platform tools through it.
+  # An internal load balancer, in modules/oracle/vpc's control subnet. modules/k8s/oracle-gateway's
+  # internal gateway fronts the platform tools through it.
   internal:
     enabled: true
     isDefaultClass: false
     isPrivate: true
     subnetId: ""
-    # From modules/oracle/oke's lb_int_nsg_id, which accepts its ports from the VCN CIDR only.
+    # From modules/oracle/oke's lb_int_nsg_id, which accepts its ports from lb_int_source_cidrs,
+    # the VCN by default.
+    nsgIds: ""
+    minBandwidthMbps: 10
+    maxBandwidthMbps: 100
+
+  # The service load balancer, in modules/oracle/vpc's service subnet, for applications reached
+  # from networks that must not reach the platform tools. modules/k8s/oracle-gateway's service
+  # gateway fronts the applications through it. Disabled by default: it is useful only with
+  # subnet_split_mode spoke, where the service subnet is separate from the control one.
+  service:
+    enabled: false
+    isDefaultClass: false
+    isPrivate: true
+    subnetId: ""
+    # From modules/oracle/oke's lb_service_nsg_id, which accepts its ports from
+    # lb_service_source_cidrs. Empty when those are not set, and the load balancer then accepts
+    # nothing.
     nsgIds: ""
     minBandwidthMbps: 10
     maxBandwidthMbps: 100
