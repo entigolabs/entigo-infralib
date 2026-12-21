@@ -641,6 +641,10 @@ argocd:
         ephemeral-storage: 100Mi
 
   controller:
+    statefulsetAnnotations:
+      # The helm bootstrap owns fields that Argo CD's server-side apply cannot remove (the old
+      # ARGOCD_K8S_CLIENT_QPS value), so the server-side dry run fails until a sync has migrated them.
+      argocd.argoproj.io/compare-options: ServerSideDiff=false
     affinity:
       nodeAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:

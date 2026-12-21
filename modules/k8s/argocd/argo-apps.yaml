@@ -1,6 +1,8 @@
 metadata:
   annotations:
     infralib.entigo.io/sync-wave: "10"
+    # The agent bootstraps Argo CD with helm; hand the fields it owns over to Argo CD on sync.
+    argocd.argoproj.io/client-side-apply-migration-manager: helm
 spec:
   syncPolicy:
     syncOptions:
