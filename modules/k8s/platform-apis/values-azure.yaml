@@ -1,0 +1,17 @@
+---
+global:
+  cloudProvider: azure
+
+platform-apis:
+  zone:
+    environmentConfig:
+      cluster: aks
+      computeSubnetType: private
+  postgresql:
+    install: false
+  valkey:
+    install: false
+  repository:
+    install: false
+  s3bucket:
+    install: false
