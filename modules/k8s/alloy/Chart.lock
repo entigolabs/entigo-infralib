@@ -1,15 +1,15 @@
 dependencies:
 - name: alloy
   repository: https://grafana.github.io/helm-charts
-  version: 1.16.0
+  version: 1.17.0
 - name: alloy
   repository: https://grafana.github.io/helm-charts
-  version: 1.16.0
+  version: 1.17.0
 - name: alloy
   repository: https://grafana.github.io/helm-charts
-  version: 1.16.0
+  version: 1.17.0
 - name: prometheus-operator-crds
   repository: https://prometheus-community.github.io/helm-charts
-  version: 33.0.2
-digest: sha256:1fbc25f8917ff71001f0bfb8bc160c9edcd493e120d53089f6d06b600b4e46ca
-generated: "2026-11-17T22:42:59.160393+02:00"
+  version: 34.0.0
+digest: sha256:92fa44acb508e1c959292c26e44d26d6141137ce39b20fdcdaf18aa65fe9fa12
+generated: "2026-12-21T07:36:37.056282868Z"
