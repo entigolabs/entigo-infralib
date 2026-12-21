@@ -8,6 +8,18 @@ global:
     oidcIssuerUrl: "{{ .toutput.aks.cluster_oidc_issuer_url }}"
     identityPrefix: "{{ .toutput.aks.cluster_name }}"
     nodeResourceGroupName: "{{ .toutput.aks.node_resource_group }}"
+    clusterId: "{{ .toutput.aks.cluster_id }}"
+    subnets:
+      private: |
+        {{ .toptout.vpc.private_subnets }}
+      public-agc: |
+        {{ .toptout.vpc.public_agc_subnets }}
+      private-agc: |
+        {{ .toptout.vpc.private_agc_subnets }}
+      control-agc: |
+        {{ .toptout.vpc.control_agc_subnets }}
+      service-agc: |
+        {{ .toptout.vpc.service_agc_subnets }}
 entigo-infralib-apis:
   iam:
     environmentConfig:
