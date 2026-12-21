@@ -3,13 +3,9 @@ platform-apis:
   zone:
     istioServiceEntries:
       region: "{{ .toutput.aks.region }}"
-      data:
-        cidrs: "{{ .toptout.vpc.database_subnets_cidr_blocks }}"
       # The guard on the service group, see agent_input.yaml. Pods get overlay addresses outside the
       # VNet, so the node subnets are listed with the pod range.
       podCidrs: "{{ .toptout.vpc.compute_subnets_cidr_blocks }},{{ .toutput.aks.pod_cidr }}"
-      service:
-        cidrs: "{{ .toptout.vpc.service_subnets_cidr_blocks }}"
     environmentConfig:
       azureProvider: "{{ .tmodule.crossplane-azure }}"
       secretStoreNamespace: not-used-on-azure
