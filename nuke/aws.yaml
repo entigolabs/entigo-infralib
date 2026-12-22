@@ -141,8 +141,12 @@ accounts:
       - "/ecr-proxy/ghcr/username"
       Route53ResourceRecordSet:
       - "gcp.infralib.entigo.io." 
-      - "oci.infralib.entigo.io."
       - "azure.infralib.entigo.io."
+      # The public names of oracle_biz and oracle_pri, whose zone is here as OC19 has no public
+      # zones, at the reserved IPs of their external load balancers. Route53 stores the wildcard
+      # as \052, and aws-nuke matches the stored name.
+      - "\\052.biz-net-dns.oci.infralib.entigo.io."
+      - "\\052.pri-net-dns.oci.infralib.entigo.io."
       IAMUser:
       - "github"
       - "eks-test"

@@ -96,6 +96,10 @@ ingressClasses:
     nsgIds: ""
     minBandwidthMbps: 10
     maxBandwidthMbps: 100
+    # OCID of a reserved public IP for the load balancer, so its address survives the load
+    # balancer being recreated and a DNS record outside the cluster can point at it. "" lets OCI
+    # assign an ephemeral one.
+    reservedPublicAddressId: ""
 
   # An internal load balancer, in modules/oracle/vpc's control subnet. modules/k8s/oracle-gateway's
   # internal gateway fronts the platform tools through it.

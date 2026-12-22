@@ -20,6 +20,9 @@ spec:
   isPrivate: {{ $class.isPrivate }}
   minBandwidthMbps: {{ $class.minBandwidthMbps }}
   maxBandwidthMbps: {{ $class.maxBandwidthMbps }}
+  {{- with $class.reservedPublicAddressId }}
+  reservedPublicAddressId: {{ . | quote }}
+  {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass
