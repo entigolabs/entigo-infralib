@@ -20,6 +20,11 @@ node-agent:
     enabled: true
     lokiEndpoint: "http://loki-gateway.loki/loki/api/v1/push"
     lokiTenantID: ""
+    # Login of this platform's Loki. Filled in by the agent, sent only to that Loki.
+    lokiBasicAuth:
+      enabled: false
+      namespace: "loki"
+      secretName: "loki-auth"
     # OAuth2 client credentials for a Loki that accepts only authenticated pushes, such as
     # the Entigo portal's. Used when clientId is set, and then also opens egress to port 443.
     lokiOAuth2:
@@ -406,6 +411,15 @@ node-agent:
           {{- end }}
         }
 
+        {{- $lokiAuth := .Values.logs.lokiBasicAuth }}
+        {{- $lokiLogin := and (eq (toString $lokiAuth.enabled) "true") (hasPrefix (printf "http://loki-gateway.%s/" $lokiAuth.namespace) .Values.logs.lokiEndpoint) }}
+        {{- if $lokiLogin }}
+        remote.kubernetes.secret "loki" {
+          namespace = {{ $lokiAuth.namespace | quote }}
+          name      = {{ $lokiAuth.secretName | quote }}
+        }
+        {{- end }}
+
         loki.write "default" {
           {{- if .Values.logs.externalLabels }}
           external_labels = {
@@ -418,6 +432,12 @@ node-agent:
             url = {{ .Values.logs.lokiEndpoint | quote }}
             {{- if .Values.logs.lokiTenantID }}
             tenant_id = {{ .Values.logs.lokiTenantID | quote }}
+            {{- end }}
+            {{- if $lokiLogin }}
+            basic_auth {
+              username = "loki"
+              password = remote.kubernetes.secret.loki.data["password"]
+            }
             {{- end }}
             {{- with .Values.logs.lokiOAuth2 }}
             {{- if .clientId }}

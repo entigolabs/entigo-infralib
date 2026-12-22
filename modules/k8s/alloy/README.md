@@ -139,6 +139,14 @@ URL of both parts. An input replaces what the agent would have looked up:
   repeat the whole list (`agent_input_<cloud>.yaml` for `node-agent`,
   `values.yaml` for `cluster-metrics`) with the rule added.
 
+### Loki with a login
+
+Set `loki.gateway.basicAuth.enabled: true` in the inputs of the `loki` module to
+require a password on its gateway. The `external-secrets` module has to be part of
+the platform: it generates the password into the Secret `loki-auth`. The node agent
+and the Grafana datasource pick it up without further inputs. `promtail` is not
+supported, and `receiver.faro` does not log in.
+
 ### Endpoints behind OAuth2
 
 A Loki or Mimir that accepts only OAuth2-authenticated pushes, such as the

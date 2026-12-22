@@ -3,6 +3,8 @@ global:
   providerConfigRefName: ""
   bucketName: "loki"
   prefix: ""
+  grafanaModule: ""
+  promtailModule: ""
 
 loki:
   deploymentMode: SimpleScalable
@@ -180,6 +182,10 @@ loki:
         type: RuntimeDefault
     enabled: true
     verboseLogging: false
+    # Requires the external-secrets module, which generates the password. Alloy and Grafana follow this setting.
+    basicAuth:
+      enabled: false
+      existingSecret: loki-auth
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
@@ -232,7 +238,7 @@ loki:
       labels:
         grafana_dashboard: "1"
     serviceMonitor:
-      enabled: false # Requires modules/k8s/prometheus "global.installPrometheusOperatorCRDs: true"
+      enabled: false # Requires modules/k8s/prometheus "global.installPrometheusOperatorCRDs: true" and the scraper's namespace in "networkPolicy.metrics.namespaceSelector"
 
   backend:
     replicas: 2

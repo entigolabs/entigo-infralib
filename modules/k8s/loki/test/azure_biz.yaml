@@ -1,5 +1,7 @@
 loki:
   gateway:
+    basicAuth:
+      enabled: true
     route:
       main:
         parentRefs:

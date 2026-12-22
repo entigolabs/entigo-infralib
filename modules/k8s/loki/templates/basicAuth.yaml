@@ -1,0 +1,70 @@
+{{- if .Values.loki.gateway.basicAuth.enabled }}
+{{- if .Values.global.promtailModule }}
+{{- fail "loki.gateway.basicAuth.enabled needs alloy: the promtail module does not log in to Loki, its logs would be lost" }}
+{{- end }}
+{{- $secretName := required "loki.gateway.basicAuth.existingSecret must name the generated Secret" .Values.loki.gateway.basicAuth.existingSecret }}
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: {{ $secretName }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  length: 32
+  digits: 5
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+  secretKeys:
+    - password
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $secretName }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: {{ $secretName }}
+    creationPolicy: Orphan
+    template:
+      data:
+        password: "{{ `{{ .password }}` }}"
+        # {PLAIN}: bcrypt would cost the gateway CPU on every push, and the Secret holds the password anyway.
+        .htpasswd: "loki:{PLAIN}{{ `{{ .password }}` }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: {{ $secretName }}
+{{- with .Values.global.grafanaModule }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $secretName }}-grafana
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [{{ $secretName | quote }}]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $secretName }}-grafana
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $secretName }}-grafana
+subjects:
+  - kind: ServiceAccount
+    name: grafana
+    namespace: {{ . }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loki-port-3100
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: docker.io/curlimages/curl:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command: ["/bin/sh", "-c"]
+          # curl exits with 0 when Loki answers and 28 on a timeout, which is how a NetworkPolicy blocks.
+          # Anything else (DNS, connection refused) proves neither and is retried.
+          args:
+            - |
+              for i in $(seq 1 20); do
+                rc=0
+                curl -s -o /dev/null -m 5 "$TARGET_URL" || rc=$?
+                echo "Attempt $i: curl exit code $rc, expected $EXPECT_EXIT_CODE"
+                if [ "$rc" = "$EXPECT_EXIT_CODE" ]; then exit 0; fi
+                if [ "$rc" = 0 ]; then exit 1; fi
+                sleep 3
+              done
+              exit 1
+      restartPolicy: Never

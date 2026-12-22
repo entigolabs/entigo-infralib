@@ -15,6 +15,10 @@ func TestGrafana(t *testing.T) {
 		c := k8s.Connect(t, e)
 
 		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, "grafana", 20, 6*time.Second), "grafana deployment error")
+		if e.Prefix == "biz" {
+			_, err := k8s.RunKubectlAndGetOutputE(t, c, "wait", "--for=condition=Ready", "externalsecret/grafana-datasource-loki", "--timeout=120s")
+			require.NoError(t, err, "Loki datasource login error")
+		}
 
 		// The grafana HTTPRoute is the only one in the namespace.
 		k8s.WaitUntilRouteAnswers(t, c, "", "/login", "200", routeRetries(e), 6*time.Second)
