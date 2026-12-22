@@ -1,24 +1,16 @@
 ---
-# Two private zones and a public domain whose zone is in Route53, as OC19 has no public zones,
-# so the map outputs and the explicit defaults are exercised: with a single domain every default
-# falls out of a shortcut and the multi-zone logic is never reached. The public domain is the
-# default for pub_* and int_*, so the platform tools are reachable from the test runners, and a
-# wildcard record for it points at the external load balancer's reserved IP.
+# Two private zones, so the map outputs and the explicit default are exercised: with a single
+# domain every default falls out of a shortcut and the multi-zone logic is never reached. There
+# is no public zone, so pub_* fall back to the default private one.
 #
-# The private zones are resolvable only inside the VCN and take their vcn_id from
-# modules/oracle/vpc. Every domain issues a certificate from the authority modules/oracle/pca
-# adopts.
+# Both zones are resolvable only inside the VCN and take their vcn_id from modules/oracle/vpc.
+# Both issue a certificate from the authority modules/oracle/pca adopts.
 domains: |
   {
-    "public" = {
-      domain_name     = "{{ .config.prefix }}-{{ .step.name }}-{{ .module.name }}.oci.infralib.entigo.io"
-      external_zone   = true
-      default_private = true
-    },
     "private" = {
       domain_name     = "{{ .config.prefix }}-{{ .step.name }}-{{ .module.name }}-int.oci.infralib.entigo.io"
       private         = true
-      default_private = false
+      default_private = true
     },
     "extra" = {
       domain_name = "{{ .config.prefix }}-{{ .step.name }}-{{ .module.name }}-extra.oci.infralib.entigo.io"

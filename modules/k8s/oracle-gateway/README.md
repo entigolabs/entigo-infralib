@@ -127,9 +127,9 @@ domain is not deployed, so each zone gets only the load balancer of its own kind
 A module that attaches to the missing gateway gets no route until it is pointed at the other
 one. With only a public zone, argocd, grafana and prometheus stay on `internal` and are
 unreachable until the deployment sets `global.internalGateway: external` here - the opt-in
-that makes them public, and which `test/oracle_biz.yaml` and `test/oracle_pri.yaml` set. With
-only a private zone, as in the EU Sovereign Cloud (OC19), the modules that ask for `external`
-need `global.externalGateway: internal`.
+that makes them public. With only a private zone, as in the EU Sovereign Cloud (OC19), the
+modules that ask for `external` need `global.externalGateway: internal`, which
+`test/oracle_biz.yaml` and `test/oracle_pri.yaml` set.
 
 Setting a gateway's `domain` and `certificateOcid` in the config deploys it regardless of the
 zones, and `enabled: false` still turns one off.

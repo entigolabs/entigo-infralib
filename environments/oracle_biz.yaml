@@ -1,9 +1,9 @@
 # Agent configuration of the oracle_biz environment: cloud oracle, prefix biz
 # (region and compartment from OCI_REGION and OCI_COMPARTMENT_ID, as for the
 # agent). The platform of this repository on OCI: the EU Sovereign Cloud realm
-# has no public DNS zones, so the public domain's zone is in Route53, and the
-# platform tools are on the external gateway, reachable from the test runners.
-# Inputs live in modules/<type>/<name>/test/oracle_biz.yaml.
+# has no public DNS zones, so only the internal gateway is deployed and the
+# modules that ask for the external one are pointed at it. Inputs live in
+# modules/<type>/<name>/test/oracle_biz.yaml.
 steps:
   - name: net
     type: terraform

@@ -1,6 +1,0 @@
----
-ingressClasses:
-  external:
-    # The reserved IP biz-external, created by hand. The wildcard record of the public domain in
-    # modules/oracle/dns/test/oracle_biz.yaml points at it in Route53, and oci-nuke leaves it.
-    reservedPublicAddressId: ocid1.publicip.oc19.eu-frankfurt-2.amaaaaaacl6ljcaaoqd4uupko4lkuxdqwlvh54lp4ebkyx3t5bn34o3qjvca
