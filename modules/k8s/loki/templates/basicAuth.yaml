@@ -64,7 +64,7 @@ roleRef:
   name: {{ $secretName }}-grafana
 subjects:
   - kind: ServiceAccount
-    name: grafana
+    name: grafana-loki-auth
     namespace: {{ . }}
 {{- end }}
 {{- end }}

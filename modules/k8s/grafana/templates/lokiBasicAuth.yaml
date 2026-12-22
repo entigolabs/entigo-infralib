@@ -1,5 +1,10 @@
 {{- if include "grafana.lokiBasicAuth" . }}
 {{- $loki := .Values.global.datasources.loki }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana-loki-auth
+---
 apiVersion: external-secrets.io/v1
 kind: SecretStore
 metadata:
@@ -17,7 +22,7 @@ spec:
           key: ca.crt
       auth:
         serviceAccount:
-          name: {{ .Values.grafana.serviceAccount.name }}
+          name: grafana-loki-auth
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
