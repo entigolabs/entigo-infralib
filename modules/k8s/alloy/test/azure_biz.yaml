@@ -3,6 +3,8 @@ node-agent:
   service:
     enabled: true
   logs:
+    lokiBasicAuth:
+      enabled: true
     extraProcessStages: |
       stage.multiline {
         firstline     = "^[^\\s].*\\d{2}:\\d{2}:\\d{2},\\d{3}"

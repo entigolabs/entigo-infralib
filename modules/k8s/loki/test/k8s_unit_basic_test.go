@@ -62,12 +62,17 @@ func checkPort3100(t *testing.T, c *k8s.Client, fromNamespace, exitCode string) 
 	}
 	jobName := fmt.Sprintf("%s-port-3100-%s", c.Namespace, random.LowerId(4))
 	job.SetName(jobName)
+	// Loki's policies let only pods with these labels resolve names on Google.
+	labels := map[string]string{"app.kubernetes.io/name": "loki", "app.kubernetes.io/instance": c.Namespace}
+	if err = unstructured.SetNestedStringMap(job.Object, labels, "spec", "template", "metadata", "labels"); err != nil {
+		return err
+	}
 	containers, _, err := unstructured.NestedSlice(job.Object, "spec", "template", "spec", "containers")
 	if err != nil {
 		return err
 	}
 	containers[0].(map[string]any)["env"] = []any{
-		map[string]any{"name": "TARGET_URL", "value": fmt.Sprintf("http://loki-read.%s:3100/ready", c.Namespace)},
+		map[string]any{"name": "TARGET_HOST", "value": fmt.Sprintf("loki-read.%s", c.Namespace)},
 		map[string]any{"name": "EXPECT_EXIT_CODE", "value": exitCode},
 	}
 	if err = unstructured.SetNestedSlice(job.Object, containers, "spec", "template", "spec", "containers"); err != nil {

@@ -21,12 +21,16 @@ spec:
                 - ALL
           command: ["/bin/sh", "-c"]
           # curl exits with 0 when Loki answers and 28 on a timeout, which is how a NetworkPolicy blocks.
-          # Anything else (DNS, connection refused) proves neither and is retried.
+          # Anything else proves neither and is retried. DNS is checked first: its timeout is a 28 too.
           args:
             - |
               for i in $(seq 1 20); do
                 rc=0
-                curl -s -o /dev/null -m 5 "$TARGET_URL" || rc=$?
+                if getent hosts "$TARGET_HOST" >/dev/null; then
+                  curl -s -o /dev/null -m 5 "http://$TARGET_HOST:3100/ready" || rc=$?
+                else
+                  rc=dns
+                fi
                 echo "Attempt $i: curl exit code $rc, expected $EXPECT_EXIT_CODE"
                 if [ "$rc" = "$EXPECT_EXIT_CODE" ]; then exit 0; fi
                 if [ "$rc" = 0 ]; then exit 1; fi
