@@ -35,6 +35,9 @@ variable "domains" {
     # An existing zone by OCID, in any compartment (e.g. a zone the network team owns): nothing is
     # created or looked up for it, the certificate is still issued here.
     zone_id = optional(string, "")
+    # The zone is held outside OCI, e.g. in Route53 where OCI offers no public zones (the EU
+    # Sovereign Cloud): nothing is created or looked up, and the certificate is still issued here.
+    external_zone = optional(bool, false)
     # OCID of the parent zone, when that zone is also in OCI DNS - the NS delegation is then
     # created here. Leave empty when the parent lives elsewhere (Route53, a registrar), which
     # is the usual case: the delegation is then added by hand from the nameservers output.
@@ -59,6 +62,11 @@ variable "domains" {
     default_private = optional(bool, null)
   }))
   default = {}
+
+  validation {
+    condition     = alltrue([for k, d in var.domains : !(d.external_zone && d.private)])
+    error_message = "A domain with external_zone = true cannot be private: a private zone is resolvable only through an OCI view."
+  }
 }
 
 # The OCI analogue of certificate_authority_arn in modules/aws-v2/route53, but module-level

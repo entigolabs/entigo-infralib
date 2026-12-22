@@ -49,7 +49,7 @@ locals {
   }
 
   zone_ids = {
-    for k, v in local.domains : k => v.zone_id != "" ? v.zone_id : (v.create_zone ? oci_dns_zone.this[k].id : data.oci_dns_zones.existing[k].zones[0].id)
+    for k, v in local.domains : k => v.zone_id != "" || v.external_zone ? v.zone_id : (v.create_zone ? oci_dns_zone.this[k].id : data.oci_dns_zones.existing[k].zones[0].id)
   }
 
   domain_names = { for k, v in local.domains : k => v.domain_name }
@@ -63,14 +63,14 @@ locals {
   # Only zones this module created report nameservers; an existing zone was delegated long ago.
   nameservers = {
     for k, v in local.domains : k => oci_dns_zone.this[k].nameservers[*].hostname
-    if v.create_zone && v.zone_id == ""
+    if v.create_zone && v.zone_id == "" && !v.external_zone
   }
 
   name_suffix = var.name_salt ? "-${random_string.suffix[0].result}" : ""
 }
 
 resource "oci_dns_zone" "this" {
-  for_each = { for k, v in local.domains : k => v if v.create_zone && v.zone_id == "" }
+  for_each = { for k, v in local.domains : k => v if v.create_zone && v.zone_id == "" && !v.external_zone }
 
   compartment_id = var.compartment_id
   name           = each.value.domain_name
@@ -94,7 +94,7 @@ resource "oci_dns_zone" "this" {
 # plural, list-and-filter data source) is used because the singular requires the OCID that we
 # are trying to find.
 data "oci_dns_zones" "existing" {
-  for_each = { for k, v in local.domains : k => v if !v.create_zone && v.zone_id == "" }
+  for_each = { for k, v in local.domains : k => v if !v.create_zone && v.zone_id == "" && !v.external_zone }
 
   compartment_id = var.compartment_id
   name           = each.value.domain_name
@@ -111,7 +111,7 @@ data "oci_dns_zones" "existing" {
 resource "oci_dns_rrset" "ns_delegation" {
   for_each = {
     for k, v in local.domains : k => v
-    if v.parent_zone_id != "" && v.create_zone && v.zone_id == "" && !v.private
+    if v.parent_zone_id != "" && v.create_zone && v.zone_id == "" && !v.external_zone && !v.private
   }
 
   zone_name_or_id = each.value.parent_zone_id

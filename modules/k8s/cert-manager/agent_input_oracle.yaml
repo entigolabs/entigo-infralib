@@ -1,0 +1,5 @@
+---
+global:
+  # No Oracle template reads the zone, and pub_zone_id is empty when the public domain's zone is
+  # held outside OCI, so it is passed without the shared file's required.
+  pubZoneId: "{{ .toptout.dns.pub_zone_id }}"
