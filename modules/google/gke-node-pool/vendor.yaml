@@ -2,4 +2,4 @@
 # ./test.sh vendor modules/google/gke-node-pool, which updates the directories and vendor.lock.
 modules:
   - source: terraform-google-modules/kubernetes-engine/google
-    version: 47.0.0
+    version: 47.2.0
