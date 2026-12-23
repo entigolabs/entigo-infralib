@@ -286,6 +286,14 @@ variable "azure_monitor_profile" {
         metric_labels_allowlist       = optional(string)
       }))
     }))
+    container_insights = optional(object({
+      enabled                             = optional(bool)
+      log_analytics_workspace_resource_id = optional(string)
+      disable_custom_metrics              = optional(bool)
+      disable_prometheus_metrics_scraping = optional(bool)
+      syslog_port                         = optional(number)
+      container_network_logs              = optional(string)
+    }))
   })
   default     = null
   description = <<DESCRIPTION
@@ -296,8 +304,33 @@ Azure Monitor addon profiles for monitoring the managed cluster.
   - `kube_state_metrics` - Kube State Metrics profile for the Azure Managed Prometheus addon. These optional settings are for the kube-state-metrics pod that is deployed with the addon. See aka.ms/AzureManagedPrometheus-optional-parameters for details.
     - `metric_annotations_allow_list` - Comma-separated list of Kubernetes annotation keys that will be used in the resource's labels metric (Example: 'namespaces=[kubernetes.io/team,...],pods=[kubernetes.io/team],...'). By default the metric contains only resource name and namespace labels.
     - `metric_labels_allowlist` - Comma-separated list of additional Kubernetes label keys that will be used in the resource's labels metric (Example: 'namespaces=[k8s-label-1,k8s-label-n,...],pods=[app],...'). By default the metric contains only resource name and namespace labels.
+- `container_insights` - Azure Monitor Container Insights profile for collecting logs from the cluster.
+  - `enabled` - Whether Azure Monitor Container Insights is enabled.
+  - `log_analytics_workspace_resource_id` - Fully qualified ARM resource ID of the Log Analytics workspace used for Container Insights logs.
+  - `disable_custom_metrics` - Whether custom metrics collection is disabled.
+  - `disable_prometheus_metrics_scraping` - Whether Prometheus scraping is disabled for Container Insights.
+  - `syslog_port` - The syslog host port. If omitted, the AKS service default is used.
+  - `container_network_logs` - Set to `Enabled` or `Disabled` to manage forwarding of stored container network logs. When setting either value, set `enabled = true` and provide the existing Log Analytics workspace resource ID so Container Insights stays enabled. Omit this setting to use the Azure default.
+
+Enabling forwarding requires AKS 1.36 or later, Advanced Container Networking Services (ACNS), and the Cilium data plane. To collect and ingest logs, configure a `ContainerNetworkLog` custom resource. When `onboard_monitoring = true` and this setting is `Enabled`, the monitoring submodule adds the `Microsoft-ContainerNetworkLogs` stream and the Container Insights ingestion endpoint to its data collection rule. This setting does not configure ACNS or the `ContainerNetworkLog` custom resource prerequisites. See [Set up container network logs](https://learn.microsoft.com/azure/aks/how-to-configure-container-network-logs) and [Azure Monitor network log onboarding](https://learn.microsoft.com/azure/azure-monitor/containers/container-insights-network-monitoring#onboarding-to-container-network-logs).
 
 DESCRIPTION
+
+  validation {
+    condition = try(
+      var.azure_monitor_profile == null || var.azure_monitor_profile.container_insights == null || var.azure_monitor_profile.container_insights.container_network_logs == null || contains(["Disabled", "Enabled"], var.azure_monitor_profile.container_insights.container_network_logs),
+      true
+    )
+    error_message = "azure_monitor_profile.container_insights.container_network_logs must be one of: [\"Disabled\", \"Enabled\"]."
+  }
+  validation {
+    condition     = try(var.azure_monitor_profile.container_insights.container_network_logs, null) == null || (try(var.azure_monitor_profile.container_insights.enabled, null) == true && try(var.azure_monitor_profile.container_insights.log_analytics_workspace_resource_id, null) != null)
+    error_message = "Setting azure_monitor_profile.container_insights.container_network_logs requires container_insights.enabled = true and a log_analytics_workspace_resource_id."
+  }
+  validation {
+    condition     = try(var.azure_monitor_profile.container_insights.log_analytics_workspace_resource_id, null) == null || can(provider::azapi::parse_resource_id("Microsoft.OperationalInsights/workspaces", var.azure_monitor_profile.container_insights.log_analytics_workspace_resource_id))
+    error_message = "azure_monitor_profile.container_insights.log_analytics_workspace_resource_id must be a valid Log Analytics workspace resource ID."
+  }
 }
 
 variable "bootstrap_profile" {
@@ -1300,7 +1333,7 @@ DESCRIPTION
 
 variable "resource_types" {
   type = object({
-    containerservice_managed_clusters             = optional(string, "Microsoft.ContainerService/managedClusters@2026-03-01")
+    containerservice_managed_clusters             = optional(string, "Microsoft.ContainerService/managedClusters@2026-07-01")
     containerservice_managed_clusters_agent_pools = optional(string, "Microsoft.ContainerService/managedClusters/agentpools@2026-01-02-preview")
   })
   default     = {}
@@ -1383,6 +1416,9 @@ variable "security_profile" {
     image_integrity = optional(object({
       enabled = optional(bool)
     }))
+    kubernetes_resource_object_encryption_profile = optional(object({
+      infrastructure_encryption = optional(string)
+    }))
     workload_identity = optional(object({
       enabled = optional(bool)
     }))
@@ -1392,7 +1428,7 @@ variable "security_profile" {
 Security profile for the container service cluster.
 
 - `azure_key_vault_kms` - Azure Key Vault key management service settings for the security profile.
-  - `enabled` - Whether to enable Azure Key Vault key management service. The default is false.
+  - `enabled` - Whether to enable Azure Key Vault key management service. The default is false. To turn off a previously enabled key management service set `enabled = false`. Setting `azure_key_vault_kms = null` only omits the block from the request and leaves the existing setting in place.
   - `key_id` - Identifier of Azure Key Vault key. See [key identifier format](https://docs.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates#vault-name-and-object-name) for more details. When Azure Key Vault key management service is enabled, this field is required and must be a valid key identifier. When Azure Key Vault key management service is disabled, leave the field empty.
   - `key_vault_network_access` - Network access of the key vault. Network access of key vault. The possible values are `Public` and `Private`. `Public` means the key vault allows public access from all networks. `Private` means the key vault disables public access and enables private link. The default value is `Public`.
   - `key_vault_resource_id` - Resource ID of key vault. When keyVaultNetworkAccess is `Private`, this field is required and must be a valid resource ID. When keyVaultNetworkAccess is `Public`, leave the field empty.
@@ -1406,6 +1442,8 @@ Security profile for the container service cluster.
   - `interval_hours` - Image Cleaner scanning interval in hours.
 - `image_integrity` - THIS IS A VARIABLE USED FOR A PREVIEW SERVICE/FEATURE, MICROSOFT MAY NOT PROVIDE SUPPORT FOR THIS, PLEASE CHECK THE PRODUCT DOCS FOR CLARIFICATION. AKS Image Integrity validates signed images through Ratify and the Azure Policy add-on.
   - `enabled` - Whether to enable Image Integrity on the AKS cluster.
+- `kubernetes_resource_object_encryption_profile` - Encryption profile for Kubernetes resource objects (for example secrets in etcd).
+  - `infrastructure_encryption` - Whether to encrypt Kubernetes resource objects with a platform-managed key. Set to `Enabled` to turn it on. Can be combined with `azure_key_vault_kms` for a customer-managed key.
 - `workload_identity` - Workload identity settings for the security profile.
   - `enabled` - Whether to enable workload identity.
 
@@ -1426,6 +1464,10 @@ DESCRIPTION
   validation {
     condition     = try(var.security_profile == null || var.security_profile.image_integrity == null || var.security_profile.image_integrity.enabled != true || var.sku.name != "Automatic", true)
     error_message = "security_profile.image_integrity.enabled is not supported for AKS Automatic clusters."
+  }
+  validation {
+    condition     = try(var.security_profile == null || var.security_profile.kubernetes_resource_object_encryption_profile == null || var.security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption == null || contains(["Enabled"], var.security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption), true)
+    error_message = "security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption must be one of: [\"Enabled\"]."
   }
 }
 

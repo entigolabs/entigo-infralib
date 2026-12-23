@@ -66,6 +66,14 @@ locals {
         upgradeChannel       = var.auto_upgrade_profile.upgrade_channel
       }
       azureMonitorProfile = var.azure_monitor_profile == null ? null : {
+        containerInsights = var.azure_monitor_profile.container_insights == null ? null : {
+          containerNetworkLogs             = var.azure_monitor_profile.container_insights.container_network_logs
+          disableCustomMetrics             = var.azure_monitor_profile.container_insights.disable_custom_metrics
+          disablePrometheusMetricsScraping = var.azure_monitor_profile.container_insights.disable_prometheus_metrics_scraping
+          enabled                          = var.azure_monitor_profile.container_insights.enabled
+          logAnalyticsWorkspaceResourceId  = var.azure_monitor_profile.container_insights.log_analytics_workspace_resource_id
+          syslogPort                       = var.azure_monitor_profile.container_insights.syslog_port
+        }
         metrics = var.azure_monitor_profile.metrics == null ? null : {
           enabled = var.azure_monitor_profile.metrics.enabled
           kubeStateMetrics = var.azure_monitor_profile.metrics.kube_state_metrics == null ? null : {
@@ -190,6 +198,9 @@ locals {
         }
         imageIntegrity = var.security_profile.image_integrity == null ? null : {
           enabled = var.security_profile.image_integrity.enabled
+        }
+        kubernetesResourceObjectEncryptionProfile = var.security_profile.kubernetes_resource_object_encryption_profile == null ? null : {
+          infrastructureEncryption = var.security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption
         }
         workloadIdentity = var.security_profile.workload_identity == null ? null : {
           enabled = var.security_profile.workload_identity.enabled
