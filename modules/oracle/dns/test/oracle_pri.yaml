@@ -1,10 +1,16 @@
 ---
-# One private zone. With a single domain the module infers it as both the public and the
-# private default, so no default_private is needed.
+# One private zone and a public domain whose zone is in Route53, as OC19 has no public zones.
+# Each is the only domain of its kind, so the module infers it as that kind's default and no
+# default flag is needed. A wildcard record for the public domain points at the external load
+# balancer's reserved IP.
 #
-# The certificate is issued by the authority modules/oracle/pca adopts for pri.
+# The certificates are issued by the authority modules/oracle/pca adopts for pri.
 domains: |
   {
+    "public" = {
+      domain_name   = "{{ .config.prefix }}-{{ .step.name }}-{{ .module.name }}.oci.infralib.entigo.io"
+      external_zone = true
+    },
     "private" = {
       domain_name = "{{ .config.prefix }}-{{ .step.name }}-{{ .module.name }}-int.oci.infralib.entigo.io"
       private     = true
