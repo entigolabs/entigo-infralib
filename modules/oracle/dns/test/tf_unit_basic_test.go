@@ -25,14 +25,14 @@ func TestDns(t *testing.T) {
 	})
 }
 
-// oracle_biz.yaml has two private domains with private as the int_* default, and a public one
-// whose zone is in Route53, the pub_* default.
+// oracle_biz.yaml has two private domains and a public one whose zone is in Route53, the default
+// for pub_* and int_*.
 func testDnsBiz(t *testing.T, e *env.Environment) {
 	testDns(t, e, true)
 }
 
-// oracle_pri.yaml has a private domain, the int_* default, and a public one whose zone is in
-// Route53, the pub_* default.
+// oracle_pri.yaml has a private domain and a public one whose zone is in Route53, the default for
+// pub_* and int_*.
 func testDnsPri(t *testing.T, e *env.Environment) {
 	testDns(t, e, false)
 }
@@ -60,20 +60,20 @@ func testDns(t *testing.T, e *env.Environment, withExtra bool) {
 
 	assert.Equal(t, domains, outputs.Value(t, "dns__domain_names"), "Wrong domain_names returned")
 	assert.Equal(t, domains["public"], outputs.String(t, "dns__pub_domain"), "Wrong pub_domain returned")
-	assert.Equal(t, domains["private"], outputs.String(t, "dns__int_domain"), "Wrong int_domain returned")
+	assert.Equal(t, domains["public"], outputs.String(t, "dns__int_domain"), "Wrong int_domain returned")
 	assert.Equal(t, domains["public"], outputs.String(t, "dns__public_domain"), "Wrong public_domain returned")
-	assert.Equal(t, domains["private"], outputs.String(t, "dns__private_domain"), "Wrong private_domain returned")
+	assert.Equal(t, "", outputs.String(t, "dns__private_domain"), "private_domain is set while the int_* default is public")
 
 	zoneIds := outputs.Map(t, "dns__zone_ids")
 	assert.ElementsMatch(t, keys(domains), keys(zoneIds), "zone_ids does not carry every domain")
 	assert.Equal(t, "", zoneIds["public"], "The public domain has a zone in OCI")
 	assert.Equal(t, "", outputs.String(t, "dns__pub_zone_id"), "pub_zone_id is set for a zone outside OCI")
-	assert.Equal(t, zoneIds["private"], outputs.String(t, "dns__int_zone_id"), "int_zone_id is not the default private zone")
+	assert.Equal(t, "", outputs.String(t, "dns__int_zone_id"), "int_zone_id is set for a zone outside OCI")
 
 	certificateIds := outputs.Map(t, "dns__certificate_ocids")
 	assert.ElementsMatch(t, keys(domains), keys(certificateIds), "certificate_ocids does not carry every domain")
 	assert.Equal(t, certificateIds["public"], outputs.String(t, "dns__pub_cert_ocid"), "pub_cert_ocid is not the public certificate")
-	assert.Equal(t, certificateIds["private"], outputs.String(t, "dns__int_cert_ocid"), "int_cert_ocid is not the default private certificate")
+	assert.Equal(t, certificateIds["public"], outputs.String(t, "dns__int_cert_ocid"), "int_cert_ocid is not the public certificate")
 
 	caId := netOutputs.String(t, "pca__certificate_authority_id")
 	assert.Equal(t, caId, outputs.String(t, "dns__certificate_authority_id"), "certificate_authority_id is not the pca module's CA")
