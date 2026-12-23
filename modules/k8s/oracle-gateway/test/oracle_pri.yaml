@@ -1,5 +1,5 @@
 ---
-# OC19 has no public DNS zones, so only the internal gateway is deployed, and the
-# modules that ask for the external one are pointed at it.
+# The external gateway serves the public domain, whose zone is in Route53. The modules that ask
+# for it are pointed at the internal gateway, so they stay on the private domain.
 global:
   externalGateway: internal
