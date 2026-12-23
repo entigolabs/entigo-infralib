@@ -18,6 +18,8 @@ loki:
     persistence:
       size: 3Gi
   gateway:
+    basicAuth:
+      enabled: true
     route:
       main:
         parentRefs:

@@ -1,0 +1,63 @@
+{{- if include "grafana.lokiBasicAuth" . }}
+{{- $loki := .Values.global.datasources.loki }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana-loki-auth
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: loki
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: {{ $loki.module }}
+      server:
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+      auth:
+        serviceAccount:
+          name: grafana-loki-auth
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-datasource-loki
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: loki
+    kind: SecretStore
+  target:
+    name: grafana-datasource-loki
+    template:
+      metadata:
+        labels:
+          grafana_datasource: 'true'
+      data:
+        loki-datasource.yaml: |
+          apiVersion: 1
+          datasources:
+            - name: Loki
+              type: loki
+              access: proxy
+              url: http://loki-gateway.{{ $loki.module }}
+              basicAuth: true
+              basicAuthUser: loki
+              jsonData:
+                maxLines: 1000
+              secureJsonData:
+                basicAuthPassword: "{{ `{{ .password }}` }}"
+  data:
+    - secretKey: password
+      remoteRef:
+        key: {{ $loki.basicAuthSecret }}
+        property: password
+{{- end }}
