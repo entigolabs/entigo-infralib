@@ -1,4 +1,7 @@
 ---
+# The HTTPRoute takes its hostname from the dns module's int_domain, a public domain whose
+# wildcard record points at the external load balancer, so the test runners reach Argo CD with
+# its CLI.
 # One repo-server: a PR test copies the branch into a single repo-server pod, and requests
 # reaching any other replica fail with "repository not found".
 argocd:

@@ -1,5 +1,5 @@
 ---
-# The external gateway serves the public domain, whose zone is in Route53. The modules that ask
-# for it are pointed at the internal gateway, so they stay on the private domain.
+# The default private domain is the public one, so no internal gateway is deployed, and the
+# modules that ask for it are pointed at the external one, as in the AWS tests.
 global:
-  externalGateway: internal
+  internalGateway: external
