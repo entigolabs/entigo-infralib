@@ -1,6 +1,6 @@
 dependencies:
 - name: aws-load-balancer-controller
   repository: https://aws.github.io/eks-charts
-  version: 3.6.3
-digest: sha256:e9ea5f7f791f78af0224d6225d267bde69e47a9c7a2a940477696a53279c819b
-generated: "2026-11-13T08:29:50.748004096Z"
+  version: 3.8.0
+digest: sha256:542c43851a675011ac2da0dbd6ca9d629272084b581adb684ee3a6b6a2ccc313
+generated: "2026-12-21T07:37:00.255040092Z"
