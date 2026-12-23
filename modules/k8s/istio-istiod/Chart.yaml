@@ -6,9 +6,9 @@ appVersion: "0.1.0"
 
 dependencies:
   - name: istiod
-    version: 1.30.8
-    repository: https://istio-release.storage.googleapis.com/charts
+    version: 1.31.6
+    repository: https://blob.istio.io/istio-release/charts
   - name: cni
-    version: 1.30.8
-    repository: https://istio-release.storage.googleapis.com/charts
+    version: 1.31.6
+    repository: https://blob.istio.io/istio-release/charts
     condition: istiod.pilot.cni.enabled
