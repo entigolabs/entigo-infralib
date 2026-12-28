@@ -3,9 +3,8 @@ kind: Ingress
 metadata:
   name: test
 spec:
-  # The class every Oracle test cluster keeps: their int_domain is public, so the internal one is
-  # not created there.
-  ingressClassName: external
+  # Set by the test to each class the controller serves.
+  ingressClassName: change-class
   rules:
     - host: change-domain
       http:
