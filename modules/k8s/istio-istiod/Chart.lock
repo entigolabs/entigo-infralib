@@ -1,9 +1,9 @@
 dependencies:
 - name: istiod
-  repository: https://istio-release.storage.googleapis.com/charts
-  version: 1.30.8
+  repository: https://blob.istio.io/istio-release/charts
+  version: 1.31.6
 - name: cni
-  repository: https://istio-release.storage.googleapis.com/charts
-  version: 1.30.8
-digest: sha256:bf751ccbfc88105dad3c9277b54f83e5c749f34e4fa5e5e242455be1844c24d7
-generated: "2026-11-09T08:00:43.622743066Z"
+  repository: https://blob.istio.io/istio-release/charts
+  version: 1.31.6
+digest: sha256:0900190a5bd4a9342fb0f69cb683a63703421597f2d22e888f4bb7ba1b294f6d
+generated: "2026-12-21T08:26:52.092850326Z"
