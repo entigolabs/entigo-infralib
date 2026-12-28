@@ -48,8 +48,7 @@ func TestOciNativeIngressController(t *testing.T) {
 
 		k8s.WaitUntilDeploymentAvailable(t, c, deployment.GetName(), 20, 6*time.Second)
 
-		// A class exists only for a zone of its kind, so the classes vary with the environment's
-		// domains: each one the controller serves must get its load balancer.
+		// Each class the controller serves must get its load balancer.
 		clientset, err := c.Clientset()
 		require.NoError(t, err)
 		classList, err := clientset.NetworkingV1().IngressClasses().List(context.Background(), metav1.ListOptions{})

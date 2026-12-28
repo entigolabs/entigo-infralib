@@ -27,14 +27,9 @@ tools on `internal`. A deployment enables `service` with `ingressClasses.service
 true`, lists the networks that may reach it in `oracle/oke`'s `lb_service_source_cidrs`, and
 sets `modules/k8s/oracle-gateway`'s `service` gateway.
 
-Each class exists only for a kind of DNS zone that exists: `external` takes `domain` from
-`modules/oracle/dns`'s `public_domain`, `internal` from `private_domain`, and a class whose
-`domain` is empty is not created. A load balancer is billed whether or not an `Ingress` uses
-it, so a deployment with one kind of zone pays for one load balancer. This mirrors
-`modules/k8s/oracle-gateway`, whose gateways use these classes.
-
-Setting `domain` in the config creates a class regardless of the zones, and `enabled: false`
-still turns one off. An entry without a `domain` key is not gated at all.
+Every enabled class exists, whatever DNS zones the deployment has, as `aws-alb`'s classes do on
+AWS. A load balancer is billed whether or not an `Ingress` uses it, so a deployment that does
+not need a class turns it off with `enabled: false`.
 
 An app selects a class in the deployment's own `config/apps/<module>.yaml`:
 
