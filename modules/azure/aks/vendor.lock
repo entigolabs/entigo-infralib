@@ -5,10 +5,10 @@
 modules:
   - name: terraform-azurerm-avm-res-containerservice-managedcluster
     source: Azure/avm-res-containerservice-managedcluster/azurerm
-    version: 0.9.0
+    version: 0.11.0
     repository: https://github.com/azure/terraform-azurerm-avm-res-containerservice-managedcluster
-    commit: 1925e0490783695919ab21e4c73ebf1f53d95e2d
-    checksum: sha256:591824900d2829dfb249ba57852a6fd8dba08ff11ee01f9b5fd5dca8f7d82b09
+    commit: 8b969e9ed72f58b7855ee86c5a695532b8c07c0d
+    checksum: sha256:91deda7500aed581381d2c88c8061e8835c31e47bcf62c47ebfd52a166e3ae13
   - name: terraform-azurerm-avm-res-containerservice-managedcluster--terraform-azure-avm-utl-interfaces
     required_by: terraform-azurerm-avm-res-containerservice-managedcluster
     source: Azure/avm-utl-interfaces/azure
