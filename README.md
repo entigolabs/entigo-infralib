@@ -14,7 +14,7 @@
   <a href="https://docs.entigo.com">Documentation</a> ·
   <a href="https://www.entigo.com/infralib">Website</a> ·
   <a href="https://github.com/entigolabs/entigo-infralib-agent">Agent</a> ·
-  <a href="https://github.com/entigolabs/entigo-infralib-release">Releases</a>
+  <a href="https://github.com/entigolabs/entigo-infralib/releases">Releases</a>
 </p>
 
 ---
@@ -58,14 +58,17 @@ See [`modules/k8s/README.md`](modules/k8s/README.md) for chart-specific notes.
 
 ## Example usage
 
-Reference a released module by tag. Releases are published to
-[entigo-infralib-release](https://github.com/entigolabs/entigo-infralib-release).
+Reference a released module by version. Releases are published as OCI packages
+to `public.ecr.aws/entigolabs/entigo-infralib-release` and
+`ghcr.io/entigolabs/entigo-infralib-release`; both can be read without logging
+in. An OCI tag is the [release](https://github.com/entigolabs/entigo-infralib/releases)
+version without the leading `v`.
 
-**Terraform / OpenTofu**
+**OpenTofu** (1.10 or newer)
 
 ```hcl
 module "main" {
-  source                 = "git::https://github.com/entigolabs/entigo-infralib-release.git//modules/aws/vpc?ref=v1.0.14"
+  source                 = "oci://public.ecr.aws/entigolabs/entigo-infralib-release/aws/vpc?tag=1.26.20"
   prefix                 = "dev-net-main"
   elasticache_subnets    = []
   intra_subnets          = []
@@ -73,6 +76,10 @@ module "main" {
   vpc_cidr               = "10.112.0.0/16"
 }
 ```
+
+Terraform cannot install modules from an OCI registry; with Terraform use the
+release tag of this repository:
+`git::https://github.com/entigolabs/entigo-infralib.git//modules/aws/vpc?ref=v1.26.20`.
 
 **ArgoCD Application**
 
@@ -87,9 +94,9 @@ spec:
     namespace: 'external-dns-dev'
   project: default
   sources:
-    - repoURL: 'https://github.com/entigolabs/entigo-infralib-release.git'
-      targetRevision: 'v1.0.14'
-      path: "modules/k8s/external-dns"
+    - repoURL: 'public.ecr.aws/entigolabs/entigo-infralib-release/k8s'
+      chart: 'external-dns'
+      targetRevision: '1.26.20'
       helm:
         ignoreMissingValueFiles: true
         valueFiles:
@@ -114,17 +121,15 @@ the framework this repository's modules are tested with; the workflows under
 `.github/workflows/` call its reusable ones.
 
 1. **Nuke** — each evening the entigo-infralib AWS, Google Cloud, Oracle and Azure test accounts are torn down (Nuke action, one job per cloud, configured under [nuke/](nuke/README.md)).
-2. **Stable** — in the morning the latest release is installed on every environment from [entigo-infralib-release](https://github.com/entigolabs/entigo-infralib-release) and its tests run (Stable action).
+2. **Stable** — in the morning the latest release is installed on every environment from its tag in this repository and its tests run (Stable action).
 3. **Release** — after a green scheduled Stable run, `main` is applied to every environment and tested again; if the tests pass and `main` differs from the last release, a new release is created, published and the images are tagged with it (Release action).
 
-Once a release is created, it is published to
-[entigo-infralib-release](https://github.com/entigolabs/entigo-infralib-release),
-where it can be used by the [Infralib Agent](https://github.com/entigolabs/entigo-infralib-agent)
-or referenced directly from Terraform / OpenTofu and ArgoCD.
-
-Releases are also published as OCI packages to the **AWS Public ECR**
-and **GitHub Container Registry**, so modules can be consumed as an OCI source
-without going through git.
+Once a release is created, it is published as OCI packages to the
+**AWS Public ECR** and **GitHub Container Registry**, where it can be used by
+the [Infralib Agent](https://github.com/entigolabs/entigo-infralib-agent) or
+referenced directly from OpenTofu and ArgoCD. The git repository
+[entigo-infralib-release](https://github.com/entigolabs/entigo-infralib-release)
+that releases used to be copied to is retired and gets no new releases.
 
 Agent configuration examples:
 
@@ -136,10 +141,6 @@ sources:
 # OCI repository for Google Cloud and Azure
 sources:
   - url: oci://ghcr.io/entigolabs/entigo-infralib-release
-
-# GIT repository for any
-sources:
-  - url: https://github.com/entigolabs/entigo-infralib-release
 
 # GIT branch on our development repo
 sources:
