@@ -36,11 +36,15 @@ func TestOciNativeIngressController(t *testing.T) {
 		require.NoError(t, err)
 		_, err = k8s.CreateK8SDeployment(t, c, deployment)
 		require.NoError(t, err, "Creating Deployment error")
+		// Cleanups run even when an assertion stops the test, so a failed run leaves nothing
+		// behind for the next one in the same namespace.
+		t.Cleanup(func() { _ = k8s.DeleteK8SDeployment(t, c, deployment.GetName()) })
 
 		service, err := k8s.ReadObjectFromFile(t, "./templates/service.yaml")
 		require.NoError(t, err)
 		_, err = k8s.CreateK8SService(t, c, service)
 		require.NoError(t, err, "Creating Service error")
+		t.Cleanup(func() { _ = k8s.DeleteK8SService(t, c, service.GetName()) })
 
 		k8s.WaitUntilDeploymentAvailable(t, c, deployment.GetName(), 20, 6*time.Second)
 
@@ -72,11 +76,9 @@ func TestOciNativeIngressController(t *testing.T) {
 				createdIngress, err := k8s.CreateK8SIngress(t, c, ingress)
 				require.NoError(t, err, "Creating Ingress error")
 				assert.NotNil(t, createdIngress, "Ingress is nil")
+				t.Cleanup(func() { _ = k8s.DeleteK8SIngress(t, c, ingressName) })
 
 				_, err = k8s.WaitUntilK8SIngressAvailable(t, c, ingressName, 60, 5*time.Second)
-				if err != nil {
-					_ = k8s.DeleteK8SIngress(t, c, ingressName)
-				}
 				require.NoError(t, err, "Ingress availability error - expected an OCI Load Balancer IP in status.loadBalancer.ingress[0].ip")
 
 				err = k8s.DeleteK8SIngress(t, c, ingressName)
@@ -85,10 +87,5 @@ func TestOciNativeIngressController(t *testing.T) {
 				require.NoError(t, err, "Ingress didn't get deleted")
 			})
 		}
-
-		err = k8s.DeleteK8SService(t, c, service.GetName())
-		require.NoError(t, err, "Deleting Service error")
-		err = k8s.DeleteK8SDeployment(t, c, deployment.GetName())
-		require.NoError(t, err, "Deleting Deployment error")
 	})
 }
