@@ -23,7 +23,7 @@
 
 > **In production since 2023.** Released and tested every weekday against live AWS, Google Cloud and Azure accounts. Used by Estonia's Information System Authority (RIA) and the Health and Welfare Information Systems Centre (TEHIK).
 
-New here? Follow the [quickstart guide](https://infralib-quickstart.dev.entigo.dev/).
+New here? Follow the [quickstart guide](https://infralib-quickstart.app.entigo.com/).
 
 ## What this is
 
