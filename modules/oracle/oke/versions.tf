@@ -3,7 +3,7 @@ terraform {
   required_providers {
     oci = {
       source  = "oracle/oci"
-      version = "9.14.0"
+      version = "10.0.0"
     }
   }
 }
