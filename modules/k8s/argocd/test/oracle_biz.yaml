@@ -49,3 +49,27 @@ argocd:
         resources:
           requests:
             storage: 5Gi
+  # SSO: direct OIDC against Zitadel, no Dex. The client secret is a custom parameter in the
+  # agent's vault (ei-agent add-custom --key=argocd-biz_clientSecret), which nuke/oracle.yaml keeps.
+  configs:
+    params:
+      server.dex.server: ""
+    rbac:
+      policy.csv: |
+        g, web-admin-258953744228679165, role:admin
+        g, web-admin-390876846557773807, role:admin
+        p, infralib, applications, get, */*, allow
+        p, infralib, applications, sync, */*, allow
+        p, infralib, projects, get, *, allow
+      policy.default: role:readonly
+    cm:
+      oidc.config: |
+        name: Zitadel
+        issuer: https://entigo-dev-if3upz.zitadel.cloud
+        clientID: "401465249699601028"
+        clientSecret: "{{ .output-custom.argocd-biz_clientSecret }}"
+        requestedScopes:
+          - openid
+          - profile
+          - email
+        logoutURL: https://entigo-dev-if3upz.zitadel.cloud/oidc/v1/end_session

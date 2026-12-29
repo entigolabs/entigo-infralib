@@ -42,6 +42,10 @@ accounts:
         - infralib-agent-bootstrap
         - infralib-github-bootstrap
         - github-example-bootstrap
+      # oci-nuke has no secret resource: a secret lives and dies with its vault. Keeping
+      # the agent vaults of biz and pri is what keeps their custom parameters, among them
+      # the SSO client secrets argocd-biz_clientSecret and argocd-pri_clientSecret
+      # (modules/k8s/argocd/test/oracle_*.yaml).
       OCIVault:
       - property: Name
         type: In
