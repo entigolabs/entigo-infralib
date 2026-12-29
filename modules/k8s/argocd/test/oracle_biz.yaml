@@ -66,7 +66,7 @@ argocd:
       oidc.config: |
         name: Zitadel
         issuer: https://entigo-dev-if3upz.zitadel.cloud
-        clientID: "401465249699601028"
+        clientID: "391158778059400605"
         clientSecret: "{{ .output-custom.argocd-biz_clientSecret }}"
         requestedScopes:
           - openid
