@@ -1,6 +1,6 @@
 dependencies:
 - name: platform-apis
   repository: oci://ghcr.io/entigolabs
-  version: v0.2.142
-digest: sha256:57130b5eb8dd3409625b9dd4c9ecf2456f9dc1f51bd5d9ff14f930cf7ea59fe9
-generated: "2026-12-29T12:54:52.35504871Z"
+  version: v0.2.143
+digest: sha256:54e012072dff70ff9e2246e3940f72bbdf72a20c7187b5ab2e4f2398f670b77b
+generated: "2026-12-30T09:28:23.489262753Z"
