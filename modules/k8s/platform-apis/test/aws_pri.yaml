@@ -16,6 +16,8 @@ platform-apis:
       syncInterval: 1m
     environmentConfig:
       granularEgress: false
+      # pri taints the Zone nodes, biz keeps the label-only model
+      taintZoneNodes: true
       # Also set by the infralib agent_input, repeated so these tests do not depend on that release
       secretStoreNamespace: "{{ .tmodule.external-secrets }}"
       # `roleMapping` and `namespaceRole` ignored in authz mode, needed if pri is switched back.
