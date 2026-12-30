@@ -48,5 +48,6 @@ steps:
       - source: kyverno
       - source: loki
       - source: mimir
+      - source: platform-apis
       - source: tempo
       - source: trivy

@@ -34,6 +34,19 @@ func TestCrossplaneGoogle(t *testing.T) {
 		_, err = k8s.WaitUntilProviderConfigAvailable(t, c, schema.GroupVersionResource{Group: "gcp.upbound.io", Version: "v1beta1", Resource: "providerconfigs"}, releaseName, 60, 6*time.Second)
 		require.NoError(t, err, "ProviderConfig crd error")
 
+		_, err = k8s.WaitUntilProviderAvailable(t, c, "provider-gcp-container", 60, 6*time.Second)
+		require.NoError(t, err, "provider-gcp-container error")
+		for _, o := range []struct {
+			resource schema.GroupVersionResource
+			name     string
+		}{
+			{schema.GroupVersionResource{Group: "container.gcp.m.upbound.io", Version: "v1beta1", Resource: "clusters"}, "gke"},
+			{schema.GroupVersionResource{Group: "container.gcp.m.upbound.io", Version: "v1beta1", Resource: "nodepools"}, "template"},
+		} {
+			_, err = k8s.WaitUntilNamespacedCrossplaneResourceAvailable(t, c, o.resource, o.name, 90, 4*time.Second)
+			require.NoError(t, err, "Observer %s %s error", o.resource.Resource, o.name)
+		}
+
 		// Create cloud storage bucket
 		bucketName := fmt.Sprintf("entigo-infralib-test-%s-crossplane-runn-main-%s", strings.ToLower(random.UniqueId()), e.Prefix)
 		bucket, err := k8s.CreateK8SBucket(t, c, bucketName, "./templates/bucket.yaml")

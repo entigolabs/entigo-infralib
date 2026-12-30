@@ -1,5 +1,7 @@
 global:
   google:
     projectID: "{{ .toutput.crossplane.project_id }}"
+    clusterName: "{{ .toutput.gke.cluster_name }}"
+    region: "{{ .toutput.gke.region }}"
   deploymentRuntimeConfig:
     googleServiceAccount: "{{ .toutput.crossplane.service_account_email }}"

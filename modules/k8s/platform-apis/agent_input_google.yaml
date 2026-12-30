@@ -1,0 +1,18 @@
+platform-apis:
+  zone:
+    istioServiceEntries:
+      region: "{{ .toutput.gke.region }}"
+      data:
+        cidrs: "{{ .toutput.vpc.database_subnet_cidrs }}"
+      # Holds the service CIDRs on purpose, so the chart skips the service group.
+      podCidrs: "{{ .toutput.vpc.private_subnet_cidrs }},{{ .toutput.vpc.private_subnet_cidrs_pods }}"
+      service:
+        cidrs: "{{ .toutput.vpc.private_subnet_cidrs }}"
+    environmentConfig:
+      googleProvider: "{{ .tmodule.crossplane-google }}"
+      proxySubnetCidrs: "{{ .toutput.vpc.public_subnet_cidrs }}"
+      secretStoreNamespace: not-used-on-google
+      amiReleaseVersion: not-used-on-google
+  database:
+    environmentConfig:
+      esClusterSecretStore: not-used-on-google

@@ -1,0 +1,5 @@
+global:
+  createNamespacedObservers: true
+  google:
+    clusterName: test-infra-gke
+    region: europe-north1

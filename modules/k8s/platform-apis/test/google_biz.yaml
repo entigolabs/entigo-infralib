@@ -1,0 +1,27 @@
+global:
+  sourceRepos:
+  - ghcr.io/entigolabs
+platform-apis:
+  zone:
+    namespaceMetadata:
+      syncInterval: 1m
+    clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+    environmentConfig:
+      roleMapping:
+      - roleRef: maintainer
+        groups: ["web-read-only-343159627493470238", "maintainer"]
+      appProject:
+        namespaceResourceBlacklist: []
+        namespaceResourceWhitelist:
+        - group: "*"
+          kind: "*"
+      tags:
+        etag: etest
+        eutag: eutest
+      namespaceRole:
+        additionalRules:
+        - apiGroups: ["example.entigo.com"]
+          resources: ["widgets"]
+          verbs: ["create", "get"]

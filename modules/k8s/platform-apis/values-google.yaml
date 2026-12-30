@@ -1,0 +1,15 @@
+global:
+  cloudProvider: google
+
+platform-apis:
+  zone:
+    environmentConfig:
+      cluster: gke
+  postgresql:
+    install: false
+  valkey:
+    install: false
+  repository:
+    install: false
+  s3bucket:
+    install: false

@@ -1,0 +1,35 @@
+{{- if .Values.global.createNamespacedObservers }}
+---
+apiVersion: container.gcp.m.upbound.io/v1beta1
+kind: Cluster
+metadata:
+  name: gke
+  annotations:
+    crossplane.io/external-name: {{ .Values.global.google.clusterName }}
+    argocd.argoproj.io/sync-wave: "20"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    location: {{ .Values.global.google.region }}
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: {{ .Release.Name }}
+---
+apiVersion: container.gcp.m.upbound.io/v1beta1
+kind: NodePool
+metadata:
+  name: template
+  annotations:
+    crossplane.io/external-name: main
+    argocd.argoproj.io/sync-wave: "20"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    cluster: {{ .Values.global.google.clusterName }}
+    location: {{ .Values.global.google.region }}
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: {{ .Release.Name }}
+{{- end }}

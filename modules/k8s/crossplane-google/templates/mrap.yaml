@@ -1,0 +1,14 @@
+{{- if .Values.global.createNamespacedObservers }}
+---
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: {{ .Release.Name }}-observers
+  annotations:
+    argocd.argoproj.io/sync-wave: "19"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  activate:
+  - clusters.container.gcp.m.upbound.io
+  - nodepools.container.gcp.m.upbound.io
+{{- end }}

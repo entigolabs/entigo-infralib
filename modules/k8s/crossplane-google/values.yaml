@@ -3,6 +3,8 @@ installProviderConfig: true
 global:
   google:
     projectID: ""
+    clusterName: ""
+    region: ""
 
   deploymentRuntimeConfig:
     googleServiceAccount: ""
@@ -10,7 +12,7 @@ global:
       - --enable-management-policies
 
   extraProviders: []
-  observerProviders: []
+  observerProviders: ["container"]
   requiredProviders: ["cloudplatform", "storage", "secretmanager"]
   createObservers: false
   createNamespacedObservers: false

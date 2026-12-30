@@ -1,0 +1,2 @@
+global:
+  createNamespacedObservers: true
