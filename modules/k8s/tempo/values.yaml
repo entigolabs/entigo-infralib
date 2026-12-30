@@ -13,6 +13,10 @@ global:
   prefix: ""
 
 tempo:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3200"
   fullnameOverride: tempo
   nameOverride: tempo
 
