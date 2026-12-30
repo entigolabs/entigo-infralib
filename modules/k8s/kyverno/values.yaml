@@ -52,6 +52,10 @@ kyverno:
           value: "true"
           effect: "NoSchedule"
   admissionController:
+    # Scraped by alloy and prometheus, which pick up pods by these annotations.
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8000"
     podSecurityContext:
       runAsNonRoot: true
       seccompProfile:
@@ -90,12 +94,15 @@ kyverno:
         operator: "Equal"
         value: "true"
         effect: "NoSchedule"
+    # templates/networkPolicy.yaml allows the ports instead: the chart's policy opens every port.
     networkPolicy:
-      enabled: true
+      enabled: false
   backgroundController:
     enabled: true
     podAnnotations:
       kube-score/ignore: pod-probes
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8000"
     resources:
       limits:
         memory: 1Gi
@@ -119,8 +126,9 @@ kyverno:
         operator: "Equal"
         value: "true"
         effect: "NoSchedule"
+    # templates/networkPolicy.yaml allows the ports instead: the chart's policy opens every port.
     networkPolicy:
-      enabled: true
+      enabled: false
   cleanupController:
     enabled: false
     resources:
