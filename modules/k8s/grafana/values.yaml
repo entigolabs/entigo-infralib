@@ -114,6 +114,28 @@ grafana:
       trivy-operator-vulnerabilities:
         gnetId: 16337
         revision: 16
+      karpenter:
+        gnetId: 22171
+        revision: 8
+      cluster-autoscaler:
+        gnetId: 22174
+        revision: 5
+      external-dns:
+        gnetId: 23969
+        revision: 1
+      external-secrets:
+        gnetId: 21640
+        revision: 4
+        datasource:
+          - name: DS_METRICS
+            value: "${datasource}"
+      kyverno:
+        gnetId: 15804
+        revision: 4
+        # Has no datasource variable to point the input at: "default" is the default datasource.
+        datasource:
+          - name: DS_PROMETHEUS
+            value: default
   deploymentStrategy:
     type: Recreate
 
