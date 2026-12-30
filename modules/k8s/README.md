@@ -656,12 +656,12 @@ every Crossplane provider and function, Helm test hooks left out.
 | extra-ca | – | ✖ | 🟢 | 🟢 | 🟢 | 🟢 |
 | google-gateway | – | ✖ | ✖ | 🟡 | ✖ | ✖ |
 | grafana | 🔴 0/3 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
-| harbor | 🟢 9/9 | 🔴 | 🟢 | 🟢 | 🟢 | 🔴 |
+| harbor | 🟢 9/9 | 🟡 | 🟢 | 🟢 | 🟢 | 🔴 |
 | hello-world | 🔴 0/1 | 🟢 | 🟡 | 🟡 | 🔴 | 🔴 |
 | istio-base | – | ✖ | 🟡 | 🟡 | 🟡 | 🟡 |
 | istio-gateway | 🔴 0/1 | 🔴 | 🟡 | 🟡 | 🟡 | 🔴 |
 | istio-istiod | 🔴 0/4 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
-| karpenter | 🟢 1/1 | 🔴 | 🟡 | ✖ | ✖ | ✖ |
+| karpenter | 🟢 1/1 | 🟡 | 🟡 | ✖ | ✖ | ✖ |
 | kiali | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 | 🔴 |
 | kube-state-metrics | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟢 |
 | kyverno | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
@@ -675,7 +675,7 @@ every Crossplane provider and function, Helm test hooks left out.
 | rbac-bindings | – | ✖ | 🟡 | 🔴 | 🔴 | 🔴 |
 | saml-proxy | 🔴 0/1 | 🟡 | 🟡 | ✖ | ✖ | ✖ |
 | tempo | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🔴 | 🔴 |
-| trivy | 🔴 0/2 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| trivy | 🔴 0/2 | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
 | wireguard | 🔴 0/4 | 🔴 | 🟡 | 🟡 | 🟡 | 🔴 |
 
 Summary. The score is the share of green among the modules that have images
@@ -684,8 +684,8 @@ Summary. The score is the share of green among the modules that have images
 | | Digests | Firewall | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | 🟢 | 12 | 3 | 14 | 9 | 11 | 9 |
-| 🟡 | 3 | 14 | 22 | 15 | 13 | 14 |
-| 🔴 | 24 | 22 | 0 | 8 | 8 | 12 |
+| 🟡 | 3 | 17 | 22 | 15 | 13 | 14 |
+| 🔴 | 24 | 19 | 0 | 8 | 8 | 12 |
 | **Green of applicable** | **31% (12 of 39)** | **8% (3 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
