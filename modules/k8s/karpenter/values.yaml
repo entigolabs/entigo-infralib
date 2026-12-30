@@ -15,6 +15,10 @@ global:
 #       "username": "system:node:{{EC2PrivateDNSName}}"
 
 karpenter:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
   serviceAccount:
     create: false
     name: karpenter

@@ -2,6 +2,10 @@ global:
   cloudProvider: ""
 
 cluster-autoscaler:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8085"
   securityContext:
     runAsNonRoot: true
     runAsUser: 65534
@@ -42,5 +46,7 @@ cluster-autoscaler:
     annotations:
       kube-score/ignore: pod-probes,pod-networkpolicy
   extraArgs:
+    # Per node group metrics, for the node group panels of the Grafana dashboard.
+    emit-per-nodegroup-metrics: true
     stderrthreshold: warning
     v: 2
