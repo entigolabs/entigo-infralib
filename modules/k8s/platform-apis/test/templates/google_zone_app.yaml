@@ -1,0 +1,97 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: google1-echo
+  namespace: google1
+  labels:
+    app: echo
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: echo
+    image: registry.k8s.io/e2e-test-images/agnhost:2.53
+    args:
+    - netexec
+    - --http-port=8080
+    ports:
+    - containerPort: 8080
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo
+  namespace: google1
+spec:
+  selector:
+    app: echo
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo-external
+  namespace: google1
+spec:
+  parentRefs:
+  - name: google-gateway-external
+    namespace: google-gateway
+    sectionName: https
+  hostnames:
+  - google1.biz-net-dns.gcp.infralib.entigo.io
+  rules:
+  - backendRefs:
+    - name: echo
+      port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo-internal
+  namespace: google1
+spec:
+  parentRefs:
+  - name: google-gateway-internal
+    namespace: google-gateway
+    sectionName: https
+  hostnames:
+  - google1.biz-net-dns-int.gcp.infralib.entigo.io
+  rules:
+  - backendRefs:
+    - name: echo
+      port: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: google1-client
+  namespace: google1
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: client
+    image: curlimages/curl:8.11.1
+    command:
+    - sleep
+    - infinity
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+        - ALL
