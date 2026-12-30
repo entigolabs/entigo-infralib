@@ -6,8 +6,11 @@ metadata:
 data:
 {{ (.Files.Glob "dashboards/loki/*.json").AsConfig | indent 2 }}
 ---
-# grafana.com dashboard 21640 revision 4, with its job filter replaced: every annotated pod
-# shares one job, so it selected the controllers of every operator in the cluster.
+# external-secrets.json: grafana.com dashboard 21640 revision 4, with its job filter replaced
+# (every annotated pod shares one job, so it selected the controllers of every operator in
+# the cluster) and its rows collapsed.
+# kyverno.json: the dashboard of the kyverno chart 3.8.2, without the rows for ClusterPolicy
+# metrics, which the policy kinds of the modules do not emit.
 apiVersion: v1
 kind: ConfigMap
 metadata:
