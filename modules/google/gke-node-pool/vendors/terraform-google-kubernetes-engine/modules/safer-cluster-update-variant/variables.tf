@@ -113,6 +113,12 @@ variable "enable_fqdn_network_policy" {
   default     = null
 }
 
+variable "enable_cilium_clusterwide_network_policy" {
+  type        = bool
+  description = "Enable Cilium Cluster Wide Network Policies on the cluster"
+  default     = false
+}
+
 variable "maintenance_start_time" {
   type        = string
   description = "Time window specified for daily maintenance operations in RFC3339 format"
@@ -120,7 +126,7 @@ variable "maintenance_start_time" {
 }
 
 variable "maintenance_exclusions" {
-  type        = list(object({ name = string, start_time = string, end_time = string, exclusion_scope = string }))
+  type        = list(object({ name = string, start_time = string, end_time = optional(string), exclusion_scope = string, exclusion_end_time_behavior = optional(string) }))
   description = "List of maintenance exclusions. A cluster can have up to three"
   default     = []
 }
@@ -135,6 +141,15 @@ variable "maintenance_recurrence" {
   type        = string
   description = "Frequency of the recurring maintenance window in RFC5545 format."
   default     = ""
+}
+
+variable "maintenance_disruption_budget" {
+  type = object({
+    minor_version_disruption_interval = optional(string)
+    patch_version_disruption_interval = optional(string)
+  })
+  description = "Minimum time between two control plane upgrades of the same type, as a duration in seconds with an `s` suffix (for example `2592000s` for 30 days). `minor_version_disruption_interval` applies to minor version upgrades and `patch_version_disruption_interval` to patch version upgrades."
+  default     = null
 }
 
 variable "ip_range_pods" {
@@ -154,6 +169,12 @@ variable "initial_node_count" {
   default     = 0
 }
 
+variable "skip_default_node_pool" {
+  type        = bool
+  description = "Create the cluster without a default node pool instead of creating and then removing it. Requires GKE 1.36.4-gke.1469000 or later."
+  default     = false
+}
+
 variable "node_pools" {
   type        = list(map(string))
   description = "List of maps containing node pools"
@@ -163,12 +184,39 @@ variable "node_pools" {
       name = "default-node-pool"
     },
   ]
+
+  validation {
+    condition = alltrue([
+      for np in var.node_pools : (
+        lookup(np, "confidential_instance_type", null) == null
+        ? true
+        : contains(["SEV", "SEV_SNP", "TDX"], lookup(np, "confidential_instance_type", ""))
+      )
+    ])
+    error_message = "Valid values for confidential_instance_type in node_pools are null, \"SEV\", \"SEV_SNP\", or \"TDX\"."
+  }
+
+  validation {
+    condition = alltrue([
+      for np in var.node_pools : (
+        lookup(np, "confidential_instance_type", null) == null || lookup(np, "enable_confidential_nodes", null) == null
+        ? true
+        : try(tobool(lookup(np, "enable_confidential_nodes", true)), false)
+      )
+    ])
+    error_message = "enable_confidential_nodes must be true (or omitted) when confidential_instance_type is specified in node_pools."
+  }
 }
 
 variable "windows_node_pools" {
   type        = list(map(string))
   description = "List of maps containing node pools"
   default     = []
+
+  validation {
+    condition     = alltrue([for np in var.windows_node_pools : lookup(np, "confidential_instance_type", null) == null])
+    error_message = "confidential_instance_type is not supported in windows_node_pools."
+  }
 }
 
 variable "node_pools_labels" {
@@ -508,6 +556,12 @@ variable "gke_backup_agent_config" {
   default     = false
 }
 
+variable "enable_secret_manager_addon" {
+  description = "Enable the Secret Manager add-on for this cluster"
+  type        = bool
+  default     = false
+}
+
 variable "enable_secret_sync" {
   description = "Enable the Secret Sync add-on for this cluster."
   type        = bool
@@ -586,8 +640,19 @@ variable "deletion_protection" {
 
 variable "enable_confidential_nodes" {
   type        = bool
-  description = "An optional flag to enable confidential node config."
+  description = "An optional flag to enable confidential node config. Prefer setting `confidential_instance_type` to explicitly select a technology (`SEV`, `SEV_SNP`, or `TDX`); when only `enable_confidential_nodes = true` is set, GKE defaults to `SEV`."
   default     = false
+}
+
+variable "confidential_instance_type" {
+  type        = string
+  description = "The confidential computing technology for nodes (`SEV`, `SEV_SNP`, or `TDX`). Setting this enables Confidential GKE Nodes at the cluster level, even if `enable_confidential_nodes = false` is set explicitly. If omitted while `enable_confidential_nodes` is `true`, GKE defaults to `SEV`. Adding or changing this value forces cluster recreation. Unsetting it later leaves the `Optional + Computed` `confidential_nodes` block in state with no diff, unless `enable_confidential_nodes = true` remains set while removing `SEV_SNP` or `TDX`, which forces recreation."
+  default     = null
+
+  validation {
+    condition     = var.confidential_instance_type == null ? true : contains(["SEV", "SEV_SNP", "TDX"], var.confidential_instance_type)
+    error_message = "Valid values for confidential_instance_type are null, \"SEV\", \"SEV_SNP\", or \"TDX\"."
+  }
 }
 
 variable "user_managed_keys_config" {
