@@ -2,6 +2,10 @@ global:
   cloudProvider: ""
 
 cluster-autoscaler:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8085"
   securityContext:
     runAsNonRoot: true
     runAsUser: 65534

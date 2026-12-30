@@ -9,6 +9,10 @@ global:
   enableWriteForClusterSecretStore: false
   createPasswordGenerator: false
 external-secrets:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
   installCRDs: true
   deploymentAnnotations:
     kube-score/ignore: pod-networkpolicy
