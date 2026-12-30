@@ -1,0 +1,9 @@
+# Pods of this namespace accept only what another NetworkPolicy allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress

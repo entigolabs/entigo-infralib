@@ -240,6 +240,8 @@ Specifies the OS SKU used by the agent pool. The default is Ubuntu if OSType is 
 
 For Windows Server 2025, set `os_sku = "Windows2025"`, `os_type = "Windows"`, `mode = "User"`, and `enable_fips = true`. Requires Kubernetes 1.32 or later. See [Windows OS versions](https://learn.microsoft.com/azure/aks/upgrade-windows-os).
 
+For Azure Container Linux, set `os_sku = "AzureContainerLinux"` on a Linux pool with Kubernetes 1.34 or later and a Generation 2 VM size that supports Trusted Launch. See [Azure Container Linux for AKS](https://learn.microsoft.com/azure/aks/azure-container-linux-overview).
+
 **upgrade\_settings**  
 Settings for upgrading an agentpool
 
@@ -796,6 +798,15 @@ Description: Azure Monitor addon profiles for monitoring the managed cluster.
   - `kube_state_metrics` - Kube State Metrics profile for the Azure Managed Prometheus addon. These optional settings are for the kube-state-metrics pod that is deployed with the addon. See aka.ms/AzureManagedPrometheus-optional-parameters for details.
     - `metric_annotations_allow_list` - Comma-separated list of Kubernetes annotation keys that will be used in the resource's labels metric (Example: 'namespaces=[kubernetes.io/team,...],pods=[kubernetes.io/team],...'). By default the metric contains only resource name and namespace labels.
     - `metric_labels_allowlist` - Comma-separated list of additional Kubernetes label keys that will be used in the resource's labels metric (Example: 'namespaces=[k8s-label-1,k8s-label-n,...],pods=[app],...'). By default the metric contains only resource name and namespace labels.
+- `container_insights` - Azure Monitor Container Insights profile for collecting logs from the cluster.
+  - `enabled` - Whether Azure Monitor Container Insights is enabled.
+  - `log_analytics_workspace_resource_id` - Fully qualified ARM resource ID of the Log Analytics workspace used for Container Insights logs.
+  - `disable_custom_metrics` - Whether custom metrics collection is disabled.
+  - `disable_prometheus_metrics_scraping` - Whether Prometheus scraping is disabled for Container Insights.
+  - `syslog_port` - The syslog host port. If omitted, the AKS service default is used.
+  - `container_network_logs` - Set to `Enabled` or `Disabled` to manage forwarding of stored container network logs. When setting either value, set `enabled = true` and provide the existing Log Analytics workspace resource ID so Container Insights stays enabled. Omit this setting to use the Azure default.
+
+Enabling forwarding requires AKS 1.36 or later, Advanced Container Networking Services (ACNS), and the Cilium data plane. To collect and ingest logs, configure a `ContainerNetworkLog` custom resource. When `onboard_monitoring = true` and this setting is `Enabled`, the monitoring submodule adds the `Microsoft-ContainerNetworkLogs` stream and the Container Insights ingestion endpoint to its data collection rule. This setting does not configure ACNS or the `ContainerNetworkLog` custom resource prerequisites. See [Set up container network logs](https://learn.microsoft.com/azure/aks/how-to-configure-container-network-logs) and [Azure Monitor network log onboarding](https://learn.microsoft.com/azure/azure-monitor/containers/container-insights-network-monitoring#onboarding-to-container-network-logs).
 
 Type:
 
@@ -807,6 +818,14 @@ object({
         metric_annotations_allow_list = optional(string)
         metric_labels_allowlist       = optional(string)
       }))
+    }))
+    container_insights = optional(object({
+      enabled                             = optional(bool)
+      log_analytics_workspace_resource_id = optional(string)
+      disable_custom_metrics              = optional(bool)
+      disable_prometheus_metrics_scraping = optional(bool)
+      syslog_port                         = optional(number)
+      container_network_logs              = optional(string)
     }))
   })
 ```
@@ -1902,7 +1921,7 @@ Type:
 
 ```hcl
 object({
-    containerservice_managed_clusters             = optional(string, "Microsoft.ContainerService/managedClusters@2026-03-01")
+    containerservice_managed_clusters             = optional(string, "Microsoft.ContainerService/managedClusters@2026-07-01")
     containerservice_managed_clusters_agent_pools = optional(string, "Microsoft.ContainerService/managedClusters/agentpools@2026-01-02-preview")
   })
 ```
@@ -1969,7 +1988,7 @@ Default: `{}`
 Description: Security profile for the container service cluster.
 
 - `azure_key_vault_kms` - Azure Key Vault key management service settings for the security profile.
-  - `enabled` - Whether to enable Azure Key Vault key management service. The default is false.
+  - `enabled` - Whether to enable Azure Key Vault key management service. The default is false. To turn off a previously enabled key management service set `enabled = false`. Setting `azure_key_vault_kms = null` only omits the block from the request and leaves the existing setting in place.
   - `key_id` - Identifier of Azure Key Vault key. See [key identifier format](https://docs.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates#vault-name-and-object-name) for more details. When Azure Key Vault key management service is enabled, this field is required and must be a valid key identifier. When Azure Key Vault key management service is disabled, leave the field empty.
   - `key_vault_network_access` - Network access of the key vault. Network access of key vault. The possible values are `Public` and `Private`. `Public` means the key vault allows public access from all networks. `Private` means the key vault disables public access and enables private link. The default value is `Public`.
   - `key_vault_resource_id` - Resource ID of key vault. When keyVaultNetworkAccess is `Private`, this field is required and must be a valid resource ID. When keyVaultNetworkAccess is `Public`, leave the field empty.
@@ -1983,6 +2002,8 @@ Description: Security profile for the container service cluster.
   - `interval_hours` - Image Cleaner scanning interval in hours.
 - `image_integrity` - THIS IS A VARIABLE USED FOR A PREVIEW SERVICE/FEATURE, MICROSOFT MAY NOT PROVIDE SUPPORT FOR THIS, PLEASE CHECK THE PRODUCT DOCS FOR CLARIFICATION. AKS Image Integrity validates signed images through Ratify and the Azure Policy add-on.
   - `enabled` - Whether to enable Image Integrity on the AKS cluster.
+- `kubernetes_resource_object_encryption_profile` - Encryption profile for Kubernetes resource objects (for example secrets in etcd).
+  - `infrastructure_encryption` - Whether to encrypt Kubernetes resource objects with a platform-managed key. Set to `Enabled` to turn it on. Can be combined with `azure_key_vault_kms` for a customer-managed key.
 - `workload_identity` - Workload identity settings for the security profile.
   - `enabled` - Whether to enable workload identity.
 
@@ -2009,6 +2030,9 @@ object({
     }))
     image_integrity = optional(object({
       enabled = optional(bool)
+    }))
+    kubernetes_resource_object_encryption_profile = optional(object({
+      infrastructure_encryption = optional(string)
     }))
     workload_identity = optional(object({
       enabled = optional(bool)
@@ -2433,5 +2457,9 @@ Version:
 <!-- markdownlint-disable-next-line MD041 -->
 ## Data Collection
 
-The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the repository. There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft’s privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
+The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the [repository](https://aka.ms/avm/telemetry). There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft's privacy statement. Our privacy statement is located at <https://go.microsoft.com/fwlink/?LinkID=824704>. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
+
+## Trademarks
+
+**Trademarks** This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft trademarks or logos is subject to and must follow [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general). Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship. Any use of third-party trademarks or logos are subject to those third-party's policies.
 <!-- END_TF_DOCS -->

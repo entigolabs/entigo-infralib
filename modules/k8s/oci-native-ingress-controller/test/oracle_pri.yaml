@@ -1,0 +1,6 @@
+---
+ingressClasses:
+  external:
+    # The reserved IP pri-external, created by hand. The wildcard record of the public domain in
+    # modules/oracle/dns/test/oracle_pri.yaml points at it in Route53, and oci-nuke leaves it.
+    reservedPublicAddressId: ocid1.publicip.oc19.eu-frankfurt-2.amaaaaaacl6ljcaaap2k2hzt5ymcxk24kysncnad5hl25ispgukmc7q7qhra

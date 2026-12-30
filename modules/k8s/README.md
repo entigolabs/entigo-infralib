@@ -588,8 +588,8 @@ environment. This is where cloud specific templates actually get verified.
 
 ## Coverage: tests and image digests
 
-What each module is tested with in each cloud, and how many of its images are
-installed by sha256 digest.
+What each module is tested with in each cloud, how many of its images are
+installed by sha256 digest, and how its incoming connections are limited.
 
 **Tests**, per cloud:
 
@@ -609,73 +609,90 @@ installed by sha256 digest.
 - 🔴 none is.
 - – the module installs no image.
 
+**Firewall**, the NetworkPolicies of the namespace the module is installed
+into, ranked on incoming connections (ingress):
+
+- 🟢 the namespace has a default deny policy for ingress (empty `podSelector`,
+  no ingress rule) and every pod has a policy that allows only the access it
+  needs.
+- 🟢🟢 the same, and the egress of every pod is limited to what it needs too.
+- 🟡 the namespace has a default deny policy for ingress, but the policies of
+  its pods allow more than is needed (any source, all ports).
+- 🔴 the namespace has no default deny policy for ingress.
+- ✖ the module runs no pod, so NetworkPolicies do not apply to it.
+
+A policy that selects every pod the module runs today is not a default deny: a
+pod added later is open. A module that installs into the namespace of another
+one (the `crossplane-*` providers) is ranked by that namespace. The rank is one
+for all clouds, the lowest of them: on AWS it is read from the policies in the
+`biz` and `pri` test clusters, on the other clouds from the rendered chart.
+
 The images are counted in the chart rendered with `values.yaml` and
 `values-images.yaml`: the `image:` of every container and the `package:` of
 every Crossplane provider and function, Helm test hooks left out.
 
-| Module | Digests | AWS | Google | Azure | Oracle |
-|---|---|:-:|:-:|:-:|:-:|
-| alloy | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟢 |
-| argocd | 🟡 1/3 | 🟡 | 🟡 | 🟡 | 🟡 |
-| authz-controller-cluster | 🟢 1/1 | 🟢 | 🟡 | 🟡 | 🟢 |
-| aws-alb | 🟡 1/2 | 🟢 | ✖ | ✖ | ✖ |
-| aws-storageclass | 🟢 1/1 | 🟢 | ✖ | ✖ | ✖ |
-| azure-gateway | 🔴 0/3 | ✖ | ✖ | 🟢 | ✖ |
-| cert-manager | 🔴 0/3 | 🟢 | 🔴 | 🟢 | 🔴 |
-| cilium | 🟢 4/4 | ✖ | ✖ | ✖ | 🟡 |
-| cluster-autoscaler | 🔴 0/1 | 🟡 | 🔴 | 🔴 | 🟡 |
-| crossplane-aws | 🟢 4/4 | 🟢 | ✖ | ✖ | ✖ |
-| crossplane-azure | 🟢 6/6 | ✖ | ✖ | 🟢 | ✖ |
-| crossplane-core | 🟡 1/2 | 🟡 | 🟡 | 🟡 | 🟡 |
-| crossplane-google | 🟢 4/4 | ✖ | 🟢 | ✖ | ✖ |
-| crossplane-kafka | 🟢 1/1 | 🟡 | 🔴 | 🔴 | 🔴 |
-| crossplane-oracle | 🔴 0/6 | ✖ | ✖ | ✖ | 🟢 |
-| crossplane-sql | 🟢 1/1 | 🟡 | 🔴 | 🔴 | 🔴 |
-| entigo-portal-agent | 🟢 1/1 | 🟡 | 🔴 | 🔴 | 🔴 |
-| entigo-vulnerability-agent | 🔴 0/1 | 🟡 | 🔴 | 🔴 | 🔴 |
-| external-dns | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟡 |
-| external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 |
-| extra-ca | – | 🟢 | 🟢 | 🟢 | 🟢 |
-| google-gateway | – | ✖ | 🟡 | ✖ | ✖ |
-| grafana | 🔴 0/3 | 🟡 | 🟡 | 🟡 | 🟡 |
-| harbor | 🟢 9/9 | 🟢 | 🟢 | 🟢 | 🔴 |
-| hello-world | 🔴 0/1 | 🟡 | 🟡 | 🔴 | 🔴 |
-| istio-base | – | 🟡 | 🟡 | 🟡 | 🟡 |
-| istio-gateway | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🔴 |
-| istio-istiod | 🔴 0/4 | 🟡 | 🟡 | 🟡 | 🟡 |
-| karpenter | 🟢 1/1 | 🟡 | ✖ | ✖ | ✖ |
-| kiali | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🔴 |
-| kube-state-metrics | 🔴 0/1 | 🟢 | 🟢 | 🟢 | 🟢 |
-| kyverno | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 |
-| loki | 🔴 0/3 | 🟢 | 🟢 | 🟢 | 🟢 |
-| metrics-server | 🔴 0/1 | 🟡 | ✖ | ✖ | 🟡 |
-| mimir | 🔴 0/2 | 🟢 | 🟢 | 🟢 | 🟢 |
-| oci-native-ingress-controller | 🔴 0/1 | ✖ | ✖ | ✖ | 🟢 |
-| oracle-gateway | – | ✖ | ✖ | ✖ | 🟡 |
-| platform-apis | 🟢 16/16 | 🟢 | 🔴 | 🟢 | 🟢 |
-| prometheus | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 |
-| promtail (deprecated) | 🔴 0/1 | 🔴 | 🔴 | 🔴 | 🔴 |
-| rbac-bindings | – | 🟡 | 🔴 | 🔴 | 🔴 |
-| saml-proxy | 🔴 0/1 | 🟡 | ✖ | ✖ | ✖ |
-| tempo | 🔴 0/1 | 🟢 | 🟢 | 🔴 | 🔴 |
-| trivy | 🔴 0/2 | 🟡 | 🟡 | 🟡 | 🟡 |
-| wireguard | 🔴 0/4 | 🟡 | 🟡 | 🟡 | 🔴 |
+| Module | Digests | Firewall | AWS | Google | Azure | Oracle |
+|---|---|:-:|:-:|:-:|:-:|:-:|
+| alloy | 🔴 0/1 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
+| argocd | 🟡 1/3 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| authz-controller-cluster | 🟢 1/1 | 🟡 | 🟢 | 🟡 | 🟡 | 🟢 |
+| aws-alb | 🟡 1/2 | 🔴 | 🟢 | ✖ | ✖ | ✖ |
+| aws-storageclass | 🟢 1/1 | 🟢 | 🟢 | ✖ | ✖ | ✖ |
+| azure-gateway | 🔴 0/3 | 🔴 | ✖ | ✖ | 🟢 | ✖ |
+| cert-manager | 🔴 0/3 | 🔴 | 🟢 | 🔴 | 🟢 | 🔴 |
+| cilium | 🟢 4/4 | 🔴 | ✖ | ✖ | ✖ | 🟡 |
+| cluster-autoscaler | 🔴 0/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🟡 |
+| crossplane-aws | 🟢 4/4 | 🔴 | 🟢 | ✖ | ✖ | ✖ |
+| crossplane-azure | 🟢 6/6 | 🔴 | ✖ | ✖ | 🟢 | ✖ |
+| crossplane-core | 🟡 1/2 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| crossplane-google | 🟢 4/4 | 🔴 | ✖ | 🟢 | ✖ | ✖ |
+| crossplane-kafka | 🟢 1/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🔴 |
+| crossplane-oracle | 🔴 0/6 | 🔴 | ✖ | ✖ | ✖ | 🟢 |
+| crossplane-sql | 🟢 1/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🔴 |
+| entigo-portal-agent | 🟢 1/1 | 🟡 | 🟡 | 🔴 | 🔴 | 🔴 |
+| entigo-vulnerability-agent | 🔴 0/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🔴 |
+| external-dns | 🔴 0/1 | 🔴 | 🟢 | 🟢 | 🟢 | 🟡 |
+| external-secrets | 🔴 0/1 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| extra-ca | – | ✖ | 🟢 | 🟢 | 🟢 | 🟢 |
+| google-gateway | – | ✖ | ✖ | 🟡 | ✖ | ✖ |
+| grafana | 🔴 0/3 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| harbor | 🟢 9/9 | 🔴 | 🟢 | 🟢 | 🟢 | 🔴 |
+| hello-world | 🔴 0/1 | 🟢 | 🟡 | 🟡 | 🔴 | 🔴 |
+| istio-base | – | ✖ | 🟡 | 🟡 | 🟡 | 🟡 |
+| istio-gateway | 🔴 0/1 | 🔴 | 🟡 | 🟡 | 🟡 | 🔴 |
+| istio-istiod | 🔴 0/4 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| karpenter | 🟢 1/1 | 🔴 | 🟡 | ✖ | ✖ | ✖ |
+| kiali | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 | 🔴 |
+| kube-state-metrics | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟢 |
+| kyverno | 🔴 0/5 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| loki | 🔴 0/3 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
+| metrics-server | 🔴 0/1 | 🔴 | 🟡 | ✖ | ✖ | 🟡 |
+| mimir | 🔴 0/2 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
+| oci-native-ingress-controller | 🔴 0/1 | 🔴 | ✖ | ✖ | ✖ | 🟢 |
+| oracle-gateway | – | ✖ | ✖ | ✖ | ✖ | 🟡 |
+| platform-apis | 🟢 16/16 | 🔴 | 🟢 | 🔴 | 🟢 | 🟢 |
+| prometheus | 🔴 0/5 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| rbac-bindings | – | ✖ | 🟡 | 🔴 | 🔴 | 🔴 |
+| saml-proxy | 🔴 0/1 | 🔴 | 🟡 | ✖ | ✖ | ✖ |
+| tempo | 🔴 0/1 | 🔴 | 🟢 | 🟢 | 🔴 | 🔴 |
+| trivy | 🔴 0/2 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| wireguard | 🔴 0/4 | 🔴 | 🟡 | 🟡 | 🟡 | 🔴 |
 
 Summary. The score is the share of green among the modules that have images
-(digests) or belong in the cloud (tests):
+(digests), run pods (firewall) or belong in the cloud (tests):
 
-| | Digests | AWS | Google | Azure | Oracle |
-|---|:-:|:-:|:-:|:-:|:-:|
-| 🟢 | 12 | 14 | 9 | 11 | 9 |
-| 🟡 | 3 | 22 | 15 | 13 | 14 |
-| 🔴 | 26 | 2 | 9 | 9 | 13 |
-| **Green of applicable** | **29% (12 of 41)** | **37% (14 of 38)** | **27% (9 of 33)** | **33% (11 of 33)** | **25% (9 of 36)** |
+| | Digests | Firewall | AWS | Google | Azure | Oracle |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| 🟢 | 12 | 2 | 14 | 9 | 11 | 9 |
+| 🟡 | 3 | 4 | 22 | 15 | 13 | 14 |
+| 🔴 | 24 | 33 | 0 | 8 | 8 | 12 |
+| **Green of applicable** | **31% (12 of 39)** | **5% (2 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
 Oracle and Azure.
 
 The table is written by hand. Update the row of a module and the summary when
-its tests or its `values-images.yaml` change.
+its tests, its `values-images.yaml` or its NetworkPolicies change.
 
 ## Adding a new module
 

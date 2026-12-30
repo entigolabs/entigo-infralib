@@ -16,7 +16,7 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false
     argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
-  package: ghcr.io/oracle/provider-family-oci:v2.0.0
+  package: ghcr.io/oracle/provider-family-oci:v2.2.1
   runtimeConfigRef:
     name: {{ .Release.Name }}-family
 
@@ -39,7 +39,7 @@ metadata:
     argocd.argoproj.io/compare-options: IgnoreExtraneous
 spec:
   skipDependencyResolution: true
-  package: ghcr.io/oracle/provider-oci-{{ $provider }}:v2.0.0
+  package: ghcr.io/oracle/provider-oci-{{ $provider }}:v2.2.1
   runtimeConfigRef:
 {{- if hasKey $.Values.providerResources.providers $provider }}
     name: {{ $.Release.Name }}-{{ $provider }}

@@ -22,11 +22,9 @@ ingressClasses:
   external:
     subnetId: "{{ .toutput.vpc.public_subnet_id }}"
     nsgIds: "{{ .toutput.oke.lb_nsg_id }}"
-    domain: "{{ .toutput.dns.public_domain }}"
   internal:
     subnetId: "{{ .toutput.vpc.control_subnet_id }}"
     nsgIds: "{{ .toutput.oke.lb_int_nsg_id }}"
-    domain: "{{ .toutput.dns.private_domain }}"
   service:
     subnetId: "{{ .toutput.vpc.service_subnet_id }}"
     nsgIds: "{{ .toutput.oke.lb_service_nsg_id }}"

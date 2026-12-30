@@ -1,5 +1,5 @@
 ---
-# OC19 has no public DNS zones, so only the internal gateway is deployed, and the
-# modules that ask for the external one are pointed at it.
+# The default private domain is the public one, so no internal gateway is deployed, and the
+# modules that ask for it are pointed at the external one, as in the AWS tests.
 global:
-  externalGateway: internal
+  internalGateway: external

@@ -1,0 +1,33 @@
+---
+global:
+  # Restrict every Zone's AppProject to the test chart registry so the negative
+  # sourcerepos-allow-list check can prove an out-of-list repo is rejected.
+  sourceRepos:
+  - ghcr.io/entigolabs
+platform-apis:
+  zone:
+    # The sweep that picks up edits to an existing Application runs on this interval, so the
+    # tests would otherwise wait 10 minutes to see one.
+    namespaceMetadata:
+      syncInterval: 1m
+    clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+    environmentConfig:
+      roleMapping:
+      - roleRef: maintainer
+        groups: ["web-read-only-343159627493470238", "maintainer"]
+      appProject:
+        namespaceResourceBlacklist: []
+        namespaceResourceWhitelist:
+        - group: "*"
+          kind: "*"
+      tags:
+        etag: etest
+        eutag: eutest
+      namespaceRole:
+        # e2e: the zone RBAC test asserts additionalRules grants exactly these (positive and negative).
+        additionalRules:
+        - apiGroups: ["example.entigo.com"]
+          resources: ["widgets"]
+          verbs: ["create", "get"]

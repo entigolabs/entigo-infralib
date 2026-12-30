@@ -3,8 +3,8 @@ kind: Ingress
 metadata:
   name: test
 spec:
-  # The class every Oracle test cluster keeps; the external one is turned off there.
-  ingressClassName: internal
+  # Set by the test to each class the controller serves.
+  ingressClassName: change-class
   rules:
     - host: change-domain
       http:

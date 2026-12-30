@@ -1,5 +1,5 @@
 {{- range $key, $class := .Values.ingressClasses }}
-{{- if and $class.enabled (or (not (hasKey $class "domain")) $class.domain) }}
+{{- if $class.enabled }}
 ---
 apiVersion: "ingress.oraclecloud.com/v1beta1"
 kind: IngressClassParameters
@@ -20,6 +20,9 @@ spec:
   isPrivate: {{ $class.isPrivate }}
   minBandwidthMbps: {{ $class.minBandwidthMbps }}
   maxBandwidthMbps: {{ $class.maxBandwidthMbps }}
+  {{- with $class.reservedPublicAddressId }}
+  reservedPublicAddressId: {{ . | quote }}
+  {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass

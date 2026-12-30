@@ -2,3 +2,18 @@ global:
   datasources:
     loki:
       basicAuth: true
+# SSO against Zitadel: a public client with PKCE, so there is no secret to store.
+grafana:
+  grafana.ini:
+    auth.generic_oauth:
+      enabled: true
+      name: zitadel
+      allow_sign_up: true
+      scopes: openid email profile roles urn:zitadel:iam:org:project:id:258956464989732349:aud
+      auth_url: https://entigo-dev-if3upz.zitadel.cloud/oauth/v2/authorize
+      token_url: https://entigo-dev-if3upz.zitadel.cloud/oauth/v2/token
+      api_url: https://entigo-dev-if3upz.zitadel.cloud/oidc/v1/userinfo
+      use_pkce: true
+      use_refresh_token: true
+      client_id: "391158778378126164"
+      role_attribute_path: "contains(groups[*], 'web-admin-390876846557773807') && 'Admin'"
