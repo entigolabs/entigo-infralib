@@ -652,7 +652,7 @@ every Crossplane provider and function, Helm test hooks left out.
 | entigo-portal-agent | 🟢 1/1 | 🟡 | 🟡 | 🔴 | 🔴 | 🔴 |
 | entigo-vulnerability-agent | 🔴 0/1 | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 |
 | external-dns | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟡 |
-| external-secrets | 🔴 0/1 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
+| external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
 | extra-ca | – | ✖ | 🟢 | 🟢 | 🟢 | 🟢 |
 | google-gateway | – | ✖ | ✖ | 🟡 | ✖ | ✖ |
 | grafana | 🔴 0/3 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
@@ -684,8 +684,8 @@ Summary. The score is the share of green among the modules that have images
 | | Digests | Firewall | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | 🟢 | 12 | 3 | 14 | 9 | 11 | 9 |
-| 🟡 | 3 | 13 | 22 | 15 | 13 | 14 |
-| 🔴 | 24 | 23 | 0 | 8 | 8 | 12 |
+| 🟡 | 3 | 14 | 22 | 15 | 13 | 14 |
+| 🔴 | 24 | 22 | 0 | 8 | 8 | 12 |
 | **Green of applicable** | **31% (12 of 39)** | **8% (3 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
