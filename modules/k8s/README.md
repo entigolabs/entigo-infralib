@@ -633,7 +633,7 @@ every Crossplane provider and function, Helm test hooks left out.
 
 | Module | Digests | Firewall | AWS | Google | Azure | Oracle |
 |---|---|:-:|:-:|:-:|:-:|:-:|
-| alloy | 🔴 0/1 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
+| alloy | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟢 |
 | argocd | 🟡 1/3 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
 | authz-controller-cluster | 🟢 1/1 | 🟡 | 🟢 | 🟡 | 🟡 | 🟢 |
 | aws-alb | 🟡 1/2 | 🔴 | 🟢 | ✖ | ✖ | ✖ |
@@ -664,17 +664,17 @@ every Crossplane provider and function, Helm test hooks left out.
 | karpenter | 🟢 1/1 | 🔴 | 🟡 | ✖ | ✖ | ✖ |
 | kiali | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 | 🔴 |
 | kube-state-metrics | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟢 |
-| kyverno | 🔴 0/5 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
-| loki | 🔴 0/3 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
+| kyverno | 🔴 0/5 | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
+| loki | 🔴 0/3 | 🟡 | 🟢 | 🟢 | 🟢 | 🟢 |
 | metrics-server | 🔴 0/1 | 🔴 | 🟡 | ✖ | ✖ | 🟡 |
 | mimir | 🔴 0/2 | 🔴 | 🟢 | 🟢 | 🟢 | 🟢 |
 | oci-native-ingress-controller | 🔴 0/1 | 🔴 | ✖ | ✖ | ✖ | 🟢 |
 | oracle-gateway | – | ✖ | ✖ | ✖ | ✖ | 🟡 |
-| platform-apis | 🟢 16/16 | 🔴 | 🟢 | 🔴 | 🟢 | 🟢 |
+| platform-apis | 🟢 16/16 | 🟡 | 🟢 | 🔴 | 🟢 | 🟢 |
 | prometheus | 🔴 0/5 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
 | rbac-bindings | – | ✖ | 🟡 | 🔴 | 🔴 | 🔴 |
 | saml-proxy | 🔴 0/1 | 🔴 | 🟡 | ✖ | ✖ | ✖ |
-| tempo | 🔴 0/1 | 🔴 | 🟢 | 🟢 | 🔴 | 🔴 |
+| tempo | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🔴 | 🔴 |
 | trivy | 🔴 0/2 | 🔴 | 🟡 | 🟡 | 🟡 | 🟡 |
 | wireguard | 🔴 0/4 | 🔴 | 🟡 | 🟡 | 🟡 | 🔴 |
 
@@ -684,8 +684,8 @@ Summary. The score is the share of green among the modules that have images
 | | Digests | Firewall | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | 🟢 | 12 | 2 | 14 | 9 | 11 | 9 |
-| 🟡 | 3 | 4 | 22 | 15 | 13 | 14 |
-| 🔴 | 24 | 33 | 0 | 8 | 8 | 12 |
+| 🟡 | 3 | 9 | 22 | 15 | 13 | 14 |
+| 🔴 | 24 | 28 | 0 | 8 | 8 | 12 |
 | **Green of applicable** | **31% (12 of 39)** | **5% (2 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
