@@ -2,6 +2,10 @@ global:
   cloudProvider: ""
   providerConfigRefName: ""
 external-dns:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "7979"
   registry: txt
   policy: upsert-only
   sources:
@@ -53,4 +57,8 @@ external-dns:
     kube-score/ignore: pod-networkpolicy,pod-probes
 
 external-dns-private:
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "7979"
   enabled: false

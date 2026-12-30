@@ -38,6 +38,7 @@ argocd:
       application.namespaces: "*"
       controller.k8s.client.qps: "150"
       server.insecure: false
+      server.log.level: info
     cm:
       accounts.infralib: apiKey
       application.resourceTrackingMethod: annotation

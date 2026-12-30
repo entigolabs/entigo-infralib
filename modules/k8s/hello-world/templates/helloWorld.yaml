@@ -63,6 +63,7 @@ spec:
         ports:
         - containerPort: 8080
 ---
+# The port the service, the route and the ingress send to, from any source.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -74,11 +75,6 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: {{ .Release.Name }}
-      ports:
+    - ports:
         - protocol: TCP
-          port: 80
-
+          port: 8080
