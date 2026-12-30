@@ -1,3 +1,7 @@
+global:
+  datasources:
+    loki:
+      basicAuth: true
 # SSO against Zitadel: a public client with PKCE, so there is no secret to store.
 grafana:
   grafana.ini:

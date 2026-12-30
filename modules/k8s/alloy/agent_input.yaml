@@ -10,6 +10,10 @@ node-agent:
   # Override the endpoints in the inputs to send to another instance.
   logs:
     lokiEndpoint: 'http://loki-gateway.{{ .toptmodule.loki | "loki" }}/loki/api/v1/push'
+    lokiBasicAuth:
+      enabled: '{{ .toptin.loki.loki.gateway.basicAuth.enabled }}'
+      namespace: '{{ .toptmodule.loki | "loki" }}'
+      secretName: '{{ .toptin.loki.loki.gateway.basicAuth.existingSecret | "loki-auth" }}'
   metrics:
     mimirModule: '{{ .toptmodule.mimir }}'
     prometheusModule: '{{ .toptmodule.prometheus }}'

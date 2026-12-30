@@ -6,3 +6,7 @@ grafana:
   grafana.ini:
     server:
       root_url: https://{{ .module.name }}.{{ .toutput.dns.pub_domain }}
+global:
+  datasources:
+    loki:
+      basicAuth: true

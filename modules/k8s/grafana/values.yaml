@@ -11,6 +11,8 @@ global:
     loki:
       module: ""
       hostname: ""
+      basicAuth: false
+      basicAuthSecret: "loki-auth"
     mimir:
       module: ""
       hostname: ""

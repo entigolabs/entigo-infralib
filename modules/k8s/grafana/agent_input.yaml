@@ -7,6 +7,8 @@ global:
   datasources:
     loki:
       module: '{{ .toptmodule.loki }}'
+      basicAuth: '{{ .toptin.loki.loki.gateway.basicAuth.enabled }}'
+      basicAuthSecret: '{{ .toptin.loki.loki.gateway.basicAuth.existingSecret | "loki-auth" }}'
     mimir:
       module: '{{ .toptmodule.mimir }}'
     prometheus:

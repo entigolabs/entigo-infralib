@@ -53,7 +53,7 @@ data:
         secureJsonData:
           httpHeaderValue1: {{ .Values.global.datasources.mimir.tenantHeader | quote }}
       {{- end }}
-      {{- if $loki }}
+      {{- if and $loki (not (include "grafana.lokiBasicAuth" .)) }}
       - name: Loki
         type: loki
         access: proxy

@@ -24,3 +24,7 @@ grafana:
     main:
       hostnames:
         - "{{ .module.name }}.{{ .toutput.route53.pub_domain }}"
+global:
+  datasources:
+    loki:
+      basicAuth: true

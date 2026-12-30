@@ -1,4 +1,12 @@
+global:
+  grafanaModule: '{{ .toptmodule.grafana }}'
+  promtailModule: '{{ .toptmodule.promtail }}'
 loki:
+  networkPolicy:
+    metrics:
+      namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: "{{ .module.name }}"
   gateway:
     route:
       main:
