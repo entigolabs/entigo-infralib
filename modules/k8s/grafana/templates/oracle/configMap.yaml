@@ -6,6 +6,15 @@ metadata:
 data:
 {{ (.Files.Glob "dashboards/loki/*.json").AsConfig | indent 2 }}
 ---
+# grafana.com dashboard 21640 revision 4, with its job filter replaced: every annotated pod
+# shares one job, so it selected the controllers of every operator in the cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-kubernetes
+data:
+{{ (.Files.Glob "dashboards/kubernetes/*.json").AsConfig | indent 2 }}
+---
 {{- if not .Values.grafana.datasources }}
 apiVersion: v1
 kind: ConfigMap

@@ -63,6 +63,15 @@ grafana:
           editable: true
           options:
             path: /var/lib/grafana/dashboards/kubernetes
+        # Dashboards of this module (dashboards/kubernetes), in the same folder as the downloaded ones.
+        - name: "kubernetes-local"
+          orgId: 1
+          folder: "Kubernetes"
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/kubernetes-local
         - name: "loki"
           orgId: 1
           folder: "Loki"
@@ -74,6 +83,7 @@ grafana:
 
   dashboardsConfigMaps:
     loki: grafana-dashboards-loki
+    kubernetes-local: grafana-dashboards-kubernetes
 
   datasources: {}
 
@@ -123,19 +133,6 @@ grafana:
       external-dns:
         gnetId: 23969
         revision: 1
-      external-secrets:
-        gnetId: 21640
-        revision: 4
-        datasource:
-          - name: DS_METRICS
-            value: "${datasource}"
-      kyverno:
-        gnetId: 15804
-        revision: 4
-        # Has no datasource variable to point the input at: "default" is the default datasource.
-        datasource:
-          - name: DS_PROMETHEUS
-            value: default
   deploymentStrategy:
     type: Recreate
 
