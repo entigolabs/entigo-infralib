@@ -130,9 +130,6 @@ grafana:
       cluster-autoscaler:
         gnetId: 22174
         revision: 5
-      external-dns:
-        gnetId: 23969
-        revision: 1
   deploymentStrategy:
     type: Recreate
 
