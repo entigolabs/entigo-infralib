@@ -57,7 +57,10 @@ mimir-distributed:
   # until one is added.
   alertmanager:
     enabled: false
+    # Scraped by alloy and prometheus, which pick up pods by these annotations.
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -100,6 +103,8 @@ mimir-distributed:
     replicas: 1
 
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -180,6 +185,8 @@ mimir-distributed:
     statefulSet:
       enabled: true
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -200,6 +207,8 @@ mimir-distributed:
     enabled: true
     replicas: 1
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -242,6 +251,8 @@ mimir-distributed:
     enabled: true
     replicas: 1
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -283,6 +294,8 @@ mimir-distributed:
   querier:
     replicas: 2
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
     extraArgs:
       log.level: warn
@@ -335,6 +348,8 @@ mimir-distributed:
   query_frontend:
     replicas: 1
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -377,6 +392,8 @@ mimir-distributed:
     enabled: true
     replicas: 2
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -432,6 +449,8 @@ mimir-distributed:
     replicas: 3 #1
 
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
@@ -489,6 +508,8 @@ mimir-distributed:
   compactor:
     replicas: 1 #1
     podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
       kube-score/ignore: pod-probes,pod-networkpolicy
 
     resources:
