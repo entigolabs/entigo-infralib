@@ -5,6 +5,11 @@ platform-apis:
   zone:
     environmentConfig:
       cluster: gke
+      namespaceRole:
+        additionalRules:
+        - apiGroups: ["networking.gke.io"]
+          resources: ["healthcheckpolicies"]
+          verbs: ["*"]
   postgresql:
     install: false
   valkey:

@@ -9,6 +9,7 @@ platform-apis:
     - group: "*"
       kind: "*"
     environmentConfig:
+      granularEgress: true
       roleMapping:
       - roleRef: maintainer
         groups: ["web-read-only-343159627493470238", "maintainer"]
