@@ -1,0 +1,15 @@
+# The module's namespace denies ingress by default: the load balancers must reach the test backend.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: test-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: test-backend
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
