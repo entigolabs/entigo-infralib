@@ -1,0 +1,22 @@
+---
+apiVersion: tenancy.entigo.com/v1alpha1
+kind: Zone
+metadata:
+  name: {{ .Name }}
+spec:
+  pools:
+{{- range .Pools }}
+  - name: {{ . }}
+    requirements:
+    - key: instance-type
+      values:
+      - {{ $.InstanceType }}
+    - key: min-size
+      value: 1
+    - key: max-size
+      value: 1
+{{- if eq . "second" }}
+    - key: google/preserve-kubernetes-version
+      value: "true"
+{{- end }}
+{{- end }}
