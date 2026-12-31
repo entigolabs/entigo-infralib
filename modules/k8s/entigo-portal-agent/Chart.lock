@@ -1,6 +1,6 @@
 dependencies:
 - name: developer-portal-agent
   repository: oci://ghcr.io/entigolabs/developer_portal_agent/stable
-  version: 0.2.106
-digest: sha256:cdfa40f9afd35a2995f49798b4f802f4d9dcc8857096970ccc3f9960cd708144
-generated: "2026-11-20T12:04:20.07787+02:00"
+  version: 0.2.107
+digest: sha256:c267711b7601e31c53e2c5f259fb6f74e8b807e890cfc1474eb397a09fe794f3
+generated: "2026-12-31T08:10:46.324633247Z"
