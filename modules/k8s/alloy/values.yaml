@@ -57,7 +57,11 @@ node-agent:
 
     externalLabels: {}
     scrapeInterval: "60s"
-    selfMonitor: true
+    # The node agent scraping its own metrics. Off: its pods carry the prometheus.io
+    # annotations (controller.podAnnotations below), so cluster-metrics or Prometheus scrapes
+    # them like any other pod, also when metrics.enabled is false. Turn it on only when nothing
+    # in the cluster scrapes pods by annotation, with both the series are stored twice.
+    selfMonitor: false
     # cAdvisor metrics that are dropped before they are sent, as a regex on the metric name.
     # These are per-container series that no bundled dashboard uses and that make up a large
     # share of what cAdvisor exposes. Empty keeps everything.
@@ -564,6 +568,10 @@ node-agent:
             protocol: TCP
           - port: 4318
             protocol: TCP
+      # The metrics of the node agent itself, for whatever scrapes pods by annotation.
+      - ports:
+          - port: 12345
+            protocol: TCP
     egress:
       - ports:
           - port: 53
@@ -598,6 +606,10 @@ node-agent:
     type: "daemonset"
     replicas: 1
     priorityClassName: "alloy"
+    # Scraped by alloy cluster-metrics and prometheus, which pick up pods by these annotations.
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "12345"
     volumes:
       extra:
         - name: procfs
