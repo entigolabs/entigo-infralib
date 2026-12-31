@@ -343,6 +343,10 @@ argocd:
       policy.matchMode: glob
       scopes: "[groups]"
   server:
+    # Scraped by alloy and prometheus, which pick up pods by these annotations.
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8083"
     affinity:
       nodeAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
@@ -374,6 +378,9 @@ argocd:
       targetMemoryUtilizationPercentage: 80
       targetCPUUtilizationPercentage: 90
   dex:
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "5558"
     # Off by default (values-aws.yaml turns it on). Without configs.cm dex.config ArgoCD never starts Dex,
     # so enable it only with SSO configured, otherwise the liveness probe below restart-loops the pod.
     enabled: false
@@ -552,6 +559,9 @@ argocd:
           ephemeral-storage: 100Mi
 
   repoServer:
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8084"
     autoscaling:
       enabled: true
       minReplicas: 1
@@ -585,6 +595,9 @@ argocd:
         ephemeral-storage: 100Mi
 
   applicationSet:
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8080"
     replicaCount: 2
     deploymentAnnotations:
       kube-score/ignore: pod-networkpolicy,pod-probes
@@ -614,6 +627,9 @@ argocd:
         ephemeral-storage: 100Mi
 
   notifications:
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9001"
     deploymentAnnotations:
       kube-score/ignore: pod-networkpolicy
     affinity:
@@ -642,6 +658,9 @@ argocd:
         ephemeral-storage: 100Mi
 
   controller:
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "8082"
     affinity:
       nodeAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
