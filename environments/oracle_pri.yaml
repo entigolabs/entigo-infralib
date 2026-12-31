@@ -33,9 +33,11 @@ steps:
       - source: external-secrets
       - source: extra-ca
       - source: grafana
+      - source: hello-world
       - source: istio-base
       - name: istio-system
         source: istio-istiod
+      - source: kiali
       - source: kyverno
       - source: loki
       - source: metrics-server
@@ -44,3 +46,4 @@ steps:
       - source: platform-apis
       - source: prometheus
       - source: trivy
+      - source: wireguard
