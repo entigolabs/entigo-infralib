@@ -1,25 +1,4 @@
 {{- if eq .Values.global.cloudProvider "oracle" }}
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: grafana-dashboards-loki
-data:
-{{ (.Files.Glob "dashboards/loki/*.json").AsConfig | indent 2 }}
----
-# external-dns.json: grafana.com dashboard 23969 revision 1, with its CPU usage read from the
-# container metric instead of a recording rule that the clusters do not have.
-# external-secrets.json: grafana.com dashboard 21640 revision 4, with its job filter replaced
-# (every annotated pod shares one job, so it selected the controllers of every operator in
-# the cluster) and its rows collapsed.
-# kyverno.json: the dashboard of the kyverno chart 3.8.2, without the rows for ClusterPolicy
-# metrics, which the policy kinds of the modules do not emit.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: grafana-dashboards-kubernetes
-data:
-{{ (.Files.Glob "dashboards/kubernetes/*.json").AsConfig | indent 2 }}
----
 {{- if not .Values.grafana.datasources }}
 apiVersion: v1
 kind: ConfigMap
