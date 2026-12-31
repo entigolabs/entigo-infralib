@@ -63,6 +63,15 @@ grafana:
           editable: true
           options:
             path: /var/lib/grafana/dashboards/kubernetes
+        # Dashboards of this module (dashboards/kubernetes), in the same folder as the downloaded ones.
+        - name: "kubernetes-local"
+          orgId: 1
+          folder: "Kubernetes"
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/kubernetes-local
         - name: "loki"
           orgId: 1
           folder: "Loki"
@@ -74,6 +83,7 @@ grafana:
 
   dashboardsConfigMaps:
     loki: grafana-dashboards-loki
+    kubernetes-local: grafana-dashboards-kubernetes
 
   datasources: {}
 
@@ -114,6 +124,12 @@ grafana:
       trivy-operator-vulnerabilities:
         gnetId: 16337
         revision: 16
+      karpenter:
+        gnetId: 22171
+        revision: 8
+      cluster-autoscaler:
+        gnetId: 22174
+        revision: 5
   deploymentStrategy:
     type: Recreate
 
