@@ -32,6 +32,10 @@ grafana:
   fullnameOverride: "grafana"
   podLabels:
     netpol-loki: "loki"
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "3000"
   annotations:
     kube-score/ignore: pod-networkpolicy,pod-probes
   securityContext:
