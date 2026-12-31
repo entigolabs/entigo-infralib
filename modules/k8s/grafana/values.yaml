@@ -157,8 +157,10 @@ grafana:
       cpu: 20m
       memory: 448Mi
       ephemeral-storage: 100Mi
+  # Port 3000 of the grafana pod from any source: the load balancer reaches the pod from outside the pod network.
+  # templates/defaultDenyNetworkPolicy.yaml denies the rest
   networkPolicy:
-    enabled: false
+    enabled: true
     ingress: true
     allowExternal: true
     egress:
