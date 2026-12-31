@@ -649,7 +649,7 @@ every Crossplane provider and function, Helm test hooks left out.
 | crossplane-kafka | 🟢 1/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🔴 |
 | crossplane-oracle | 🔴 0/6 | 🔴 | ✖ | ✖ | ✖ | 🟢 |
 | crossplane-sql | 🟢 1/1 | 🔴 | 🟡 | 🔴 | 🔴 | 🔴 |
-| entigo-portal-agent | 🟢 1/1 | 🟡 | 🟡 | 🔴 | 🔴 | 🔴 |
+| entigo-portal-agent | 🟢 1/1 | 🟢🟢 | 🟡 | 🔴 | 🔴 | 🔴 |
 | entigo-vulnerability-agent | 🔴 0/1 | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 |
 | external-dns | 🔴 0/1 | 🟡 | 🟢 | 🟢 | 🟢 | 🟡 |
 | external-secrets | 🔴 0/1 | 🟡 | 🟡 | 🟡 | 🟡 | 🟡 |
@@ -683,10 +683,10 @@ Summary. The score is the share of green among the modules that have images
 
 | | Digests | Firewall | AWS | Google | Azure | Oracle |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| 🟢 | 12 | 2 | 14 | 9 | 11 | 9 |
-| 🟡 | 3 | 18 | 22 | 16 | 13 | 14 |
+| 🟢 | 12 | 3 | 14 | 9 | 11 | 9 |
+| 🟡 | 3 | 17 | 22 | 16 | 13 | 14 |
 | 🔴 | 24 | 19 | 0 | 7 | 8 | 12 |
-| **Green of applicable** | **31% (12 of 39)** | **5% (2 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
+| **Green of applicable** | **31% (12 of 39)** | **8% (3 of 39)** | **39% (14 of 36)** | **28% (9 of 32)** | **34% (11 of 32)** | **26% (9 of 35)** |
 
 `platform-apis` is tested from its own repository, where its tests run on AWS,
 Oracle and Azure.
