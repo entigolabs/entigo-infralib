@@ -37,6 +37,10 @@ aws-privateca-issuer:
     enabled: false
   deploymentAnnotations:
     kube-score/ignore: pod-networkpolicy
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
   podSecurityContext:
     runAsNonRoot: true
     runAsUser: 65532
@@ -83,6 +87,10 @@ cert-manager-approver-policy:
     approveSignerNames:
       - awspcaclusterissuers.awspca.cert-manager.io/*
       - awspcaissuers.awspca.cert-manager.io/*
+  # Scraped by alloy and prometheus, which pick up pods by these annotations.
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9402"
   securityContext:
     runAsNonRoot: true
     runAsUser: 65532
