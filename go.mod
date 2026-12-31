@@ -7,7 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ec2 v1.354.0
 	github.com/aws/aws-sdk-go-v2/service/kms v1.61.5
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.1
-	github.com/entigolabs/entigo-infralib-test v0.9.28
+	github.com/entigolabs/entigo-infralib-test v0.9.29
 	github.com/oracle/oci-go-sdk/v65 v65.133.0
 	github.com/stretchr/testify v1.12.1
 	k8s.io/api v0.37.4
