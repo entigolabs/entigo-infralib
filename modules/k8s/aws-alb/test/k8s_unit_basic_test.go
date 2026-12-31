@@ -60,6 +60,9 @@ func testGatewayApi(t *testing.T, e *env.Environment, gatewayNames []string, acc
 	// One shared backend workload for all gateway checks
 	resourceName := fmt.Sprintf("%s-%s", c.Namespace, strings.ToLower(random.UniqueId()))
 
+	err = k8s.RunKubectlE(t, c, "apply", "-f", "./templates/networkPolicy.yaml")
+	require.NoError(t, err, "Creating NetworkPolicy error")
+
 	deployment, err := k8s.ReadObjectFromFile(t, "./templates/deployment.yaml")
 	require.NoError(t, err)
 	deployment.SetName(resourceName)
@@ -89,6 +92,8 @@ func testGatewayApi(t *testing.T, e *env.Environment, gatewayNames []string, acc
 	require.NoError(t, err, "Deleting Service error")
 	err = k8s.DeleteK8SDeployment(t, c, resourceName)
 	require.NoError(t, err, "Deleting Deployment error")
+	err = k8s.RunKubectlE(t, c, "delete", "-f", "./templates/networkPolicy.yaml")
+	require.NoError(t, err, "Deleting NetworkPolicy error")
 }
 
 func testGatewayAccessLogs(t *testing.T, c *k8s.Client, gatewayName string, enabled bool) {
