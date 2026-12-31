@@ -178,6 +178,9 @@ loki:
     podSecurityContext:
       seccompProfile:
         type: RuntimeDefault
+    # Chart 21.6.4 defaults to 1.31.10. Drop when the chart default is newer.
+    image:
+      tag: 1.31.11-alpine3.24
     enabled: true
     verboseLogging: false
     podDisruptionBudget:

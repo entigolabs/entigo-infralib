@@ -38,3 +38,23 @@ spec:
     - ports:
         - protocol: TCP
           port: 9402
+{{- if and .Values.global.aws.privateCA.enabled (eq .Values.global.cloudProvider "aws") }}
+---
+# The metrics port of the AWS Private CA issuer, from any source.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-privateca-metrics-ingress
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: aws-privateca-issuer
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+{{- end }}

@@ -821,10 +821,9 @@ cluster-metrics:
             source_labels = ["__meta_kubernetes_pod_name"]
             target_label  = "kubernetes_pod_name"
           }
-          rule {
-            source_labels = ["__meta_kubernetes_pod_container_name"]
-            target_label  = "container"
-          }
+          // No container label: discovery returns one target per container of a pod, all with
+          // the address of the annotation. A label that tells them apart makes every one of them
+          // a target of its own, and the pod is scraped and stored once per container.
           rule {
             source_labels = ["__meta_kubernetes_pod_node_name"]
             target_label  = "node"
