@@ -12,7 +12,8 @@ loads: `kubernetes/` into the folder Kubernetes, `loki/` into Loki, and `aws/` i
 A ConfigMap of your own with the label `grafana_dashboard` in the namespace of grafana is loaded the same way,
 its `grafana_folder` annotation names the folder.
 
-To update a dashboard replace its file. To add one put the file in the folder and add a row here.
+To update a dashboard replace its file. To add one put the file in the folder, add a row here and add its
+author and licence to `THIRD-PARTY-LICENSE.txt`.
 
 | File | Source | Changes |
 |------|--------|---------|
