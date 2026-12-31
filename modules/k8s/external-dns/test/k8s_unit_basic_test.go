@@ -16,6 +16,7 @@ import (
 	"github.com/entigolabs/entigo-infralib-test/env"
 	"github.com/entigolabs/entigo-infralib-test/google"
 	"github.com/entigolabs/entigo-infralib-test/k8s"
+	"github.com/entigolabs/entigo-infralib-test/oracle"
 	"github.com/entigolabs/entigo-infralib-test/random"
 	"github.com/entigolabs/entigo-infralib-test/tf"
 )
@@ -26,9 +27,8 @@ func TestExternalDns(t *testing.T) {
 
 		require.NoError(t, k8s.WaitUntilDeploymentAvailableE(t, c, c.Namespace, 10, 6*time.Second), "external-dns deployment error")
 
-		// Oracle has no istio-gateway to hang a VirtualService on and had no
-		// record check before either; the deployment check is all there is.
 		if e.Cloud == env.CloudOracle {
+			testExternalDnsOracle(t, e, c)
 			return
 		}
 
@@ -116,4 +116,47 @@ func testExternalDnsAzure(t *testing.T, e *env.Environment, c *k8s.Client, host 
 	recordName := strings.TrimSuffix(host, "."+zoneName)
 	err = azure.WaitUntilDNSRecordExists(t, e, azure.ResourceGroup(t, e), zoneName, recordName, "CNAME", 40, 15*time.Second)
 	require.NoError(t, err, "Azure DNS record creation error")
+}
+
+// On OCI, external-dns writes only to the private zone (--zone-id-filter in
+// test/oracle_*.yaml). An ExternalName Service gets its record without a load
+// balancer: external-dns publishes it as a CNAME to the Service's externalName.
+func testExternalDnsOracle(t *testing.T, e *env.Environment, c *k8s.Client) {
+	net := tf.GetStep(t, e, "net")
+	zoneID, _ := net.Map(t, "dns__zone_ids")["private"].(string)
+	domain, _ := net.Map(t, "dns__domain_names")["private"].(string)
+	require.NotEmpty(t, zoneID, "dns__zone_ids has no private zone")
+	require.NotEmpty(t, domain, "dns__domain_names has no private domain")
+
+	name := fmt.Sprintf("%s-%s", c.Namespace, strings.ToLower(random.UniqueId()))
+	host := fmt.Sprintf("%s.%s", name, domain)
+	service := &unstructured.Unstructured{Object: map[string]interface{}{
+		"apiVersion": "v1",
+		"kind":       "Service",
+		"metadata": map[string]interface{}{
+			"name":        name,
+			"annotations": map[string]interface{}{"external-dns.alpha.kubernetes.io/hostname": host},
+		},
+		"spec": map[string]interface{}{
+			"type":         "ExternalName",
+			"externalName": domain,
+		},
+	}}
+	_, err := k8s.CreateObject(t, c, service, c.Namespace, k8s.Services)
+	require.NoError(t, err, "Creating Service error")
+
+	// external-dns runs with policy upsert-only and never deletes a record, so
+	// the test removes the CNAME and its TXT ownership record itself.
+	region := e.MustRegion(t)
+	defer func() {
+		_ = c.DeleteObjectE(k8s.Services, c.Namespace, name)
+		for _, record := range []string{host, "cname-" + host} {
+			if err := oracle.DeleteDNSRecordsE(region, zoneID, record); err != nil {
+				t.Logf("Deleting DNS records of %s: %v", record, err)
+			}
+		}
+	}()
+
+	err = oracle.WaitUntilDNSRecordExists(t, region, zoneID, host, "CNAME", 12, 15*time.Second)
+	require.NoError(t, err, "OCI DNS record creation error")
 }
