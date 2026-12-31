@@ -1,0 +1,19 @@
+{{- /* One ConfigMap per dashboard, together they are larger than the 1 MiB one object may hold.
+       The dashboard sidecar of grafana loads them into the folder the annotation names.
+       dashboards/<cloud provider>/ holds the dashboards for that cloud only. */}}
+{{- $folders := dict "kubernetes" "Kubernetes" "loki" "Loki" .Values.global.cloudProvider "Kubernetes" }}
+{{- range $dir, $folder := $folders }}
+{{- range $path, $_ := $.Files.Glob (printf "dashboards/%s/*.json" $dir) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-{{ base $path | trimSuffix ".json" }}
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: {{ $folder }}
+data:
+{{ ($.Files.Glob $path).AsConfig | indent 2 }}
+{{- end }}
+{{- end }}
